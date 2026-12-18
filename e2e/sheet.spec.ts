@@ -1,0 +1,102 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const dialog = (page: Page) => page.locator('dialog[data-barg-sheet]');
+const panel = (page: Page) => page.locator('[data-barg-panel]');
+const scroller = (page: Page) => page.locator('dialog[data-barg-sheet] > div:not([data-barg-backdrop])');
+
+async function openSheet(page: Page, label: string) {
+  await page.goto('/');
+  await page.getByRole('button', { name: label, exact: true }).click();
+  await expect(dialog(page)).toHaveAttribute('open', '');
+}
+
+const panelTop = (page: Page) => panel(page).evaluate((el) => el.getBoundingClientRect().top);
+const viewportHeight = (page: Page) => page.evaluate(() => innerHeight);
+
+async function settled(page: Page) {
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const top = await panelTop(page).catch(() => -2);
+      const same = top === last;
+      last = top;
+      return same;
+    }, { intervals: [150] })
+    .toBe(true);
+}
+
+test('opens to content height and closes with Escape', async ({ page }) => {
+  await openSheet(page, 'Content height');
+  await settled(page);
+  const box = await panel(page).boundingBox();
+  expect(Math.abs(box!.y + box!.height - (await viewportHeight(page)))).toBeLessThan(2);
+  await expect(page.locator('[data-barg-backdrop]')).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Content height', exact: true })).toBeFocused();
+});
+
+test('opens at the first snap point', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  const vh = await viewportHeight(page);
+  expect(Math.abs(await panelTop(page) - vh * 0.6)).toBeLessThan(2);
+});
+
+test('scrolling down to the bottom closes the sheet', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  await scroller(page).evaluate((el) => el.scrollTo({ top: 0 }));
+  await expect(dialog(page)).toHaveCount(0);
+});
+
+test('a release between snap points rests on one of them', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  const vh = await viewportHeight(page);
+  await scroller(page).evaluate((el, top) => el.scrollTo({ top }), vh * 0.8);
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - vh * 0.1)).toBeLessThan(2);
+});
+
+test('clicking the backdrop closes the sheet', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  await page.mouse.click(10, 10);
+  await expect(dialog(page)).toHaveCount(0);
+});
+
+test('a non-dismissible sheet ignores Escape and springs back', async ({ page }) => {
+  await openSheet(page, 'Not dismissible');
+  await settled(page);
+  await page.keyboard.press('Escape');
+  await page.mouse.click(10, 10);
+  await expect(dialog(page)).toHaveAttribute('open', '');
+  await scroller(page).evaluate((el) => el.scrollTo({ top: 0 }));
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - (await viewportHeight(page)) * 0.5)).toBeLessThan(2);
+});
+
+test('a non-modal sheet leaves the page usable', async ({ page }) => {
+  await openSheet(page, 'Non-modal');
+  await settled(page);
+  await expect(page.locator('[data-barg-backdrop]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Content height', exact: true }).click();
+  await expect(dialog(page)).toHaveCount(2);
+});
+
+test('focus moves into a modal sheet', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  expect(await dialog(page).evaluate((el) => el.contains(document.activeElement))).toBe(true);
+});
+
+test('a wheel scroll down over the panel closes the sheet', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'mouse wheel');
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  const vh = await viewportHeight(page);
+  // Real input through scroll chaining: the panel is at its top, so the wheel moves the sheet.
+  await page.mouse.move(100, vh * 0.8);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -200);
+  await expect(dialog(page)).toHaveCount(0);
+});

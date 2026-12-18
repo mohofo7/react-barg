@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 
 test('renders on the server without touching the DOM or warning', async () => {
-  const { useIsomorphicLayoutEffect } = await import('./index');
+  const { useIsomorphicLayoutEffect } = await import('./use-isomorphic-layout-effect');
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   const effect = vi.fn();
   function Probe() {
