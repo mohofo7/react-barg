@@ -42,13 +42,16 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "size": "size-limit",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "e2e": "playwright test",
+    "dev": "vite playground"
   },
   "peerDependencies": {
     "react": ">=17",
     "react-dom": ">=17"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@size-limit/preset-small-lib": "^14.3.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.8",
@@ -60,6 +63,7 @@
     "size-limit": "^14.3.0",
     "tsup": "^9.0.0",
     "typescript": "^5.9.3",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2"
   }
 }

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>react-barg playground</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; }
+      main { padding: 16px; min-height: 200vh; }
+      .backdrop { background: rgb(0 0 0 / 0.5); }
+      .panel { background: white; border-radius: 16px 16px 0 0; padding: 16px; box-shadow: 0 -2px 16px rgb(0 0 0 / 0.15); }
+      .non-modal { z-index: 10; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>
