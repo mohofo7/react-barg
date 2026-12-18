@@ -1,0 +1,4 @@
+[
+  { "name": "ESM", "path": "dist/index.js", "limit": "3 kB" },
+  { "name": "CJS", "path": "dist/index.cjs", "limit": "3 kB" }
+]
