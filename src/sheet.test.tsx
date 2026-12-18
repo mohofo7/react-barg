@@ -31,3 +31,21 @@ test('Content outside Root throws a helpful error', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   expect(() => renderToString(<Sheet.Content />)).toThrow('<Sheet.Content> must be inside <Sheet.Root>');
 });
+
+test('server-renders every part', () => {
+  const html = renderToString(
+    <Sheet.Root defaultOpen snapPoints={[0.5, 1]}>
+      <Sheet.Trigger>Open</Sheet.Trigger>
+      <Sheet.Content>
+        <Sheet.Handle />
+        <Sheet.Title>Menu</Sheet.Title>
+        <Sheet.Description>Pick one</Sheet.Description>
+        <Sheet.Close>Close</Sheet.Close>
+      </Sheet.Content>
+    </Sheet.Root>,
+  );
+  expect(html).toContain('aria-expanded="true"');
+  expect(html).toContain('data-snap="0"');
+  expect(html).toMatch(/<h2 id="[^"]+">Menu<\/h2>/);
+  expect(html).toContain('aria-label="Resize sheet"');
+});

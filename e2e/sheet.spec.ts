@@ -100,3 +100,51 @@ test('a wheel scroll down over the panel closes the sheet', async ({ page, isMob
   for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -200);
   await expect(dialog(page)).toHaveCount(0);
 });
+
+test('the trigger reports its state and the title names the sheet', async ({ page }) => {
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: 'Snap points', exact: true });
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  const sheet = page.getByRole('dialog', { name: 'Snap points' });
+  await expect(sheet).toHaveAccessibleDescription('Drag down, press Escape or tap outside to close.');
+  await expect(sheet).toHaveAttribute('data-state', 'open');
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog(page)).toHaveCount(0);
+});
+
+test('the handle moves between snap points by click and keyboard', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  const vh = await viewportHeight(page);
+  const handle = page.getByRole('button', { name: 'Resize sheet' });
+  await handle.click();
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - vh * 0.1)).toBeLessThan(2);
+  await expect(panel(page)).toHaveAttribute('data-snap', '1');
+  await expect(page.getByTestId('snap')).toHaveText('1');
+  await handle.press('ArrowDown');
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - vh * 0.6)).toBeLessThan(2);
+  await expect(page.getByTestId('snap')).toHaveText('0');
+});
+
+test('dragging to another snap point reports it', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  const vh = await viewportHeight(page);
+  await scroller(page).evaluate((el, top) => el.scrollTo({ top }), vh * 0.9);
+  await settled(page);
+  await expect(page.getByTestId('snap')).toHaveText('1');
+});
+
+test('a controlled sheet follows activeSnap', async ({ page }) => {
+  await openSheet(page, 'Controlled');
+  await settled(page);
+  const vh = await viewportHeight(page);
+  expect(Math.abs(await panelTop(page) - vh * 0.4)).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Expand' }).click();
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - vh * 0.1)).toBeLessThan(2);
+});
