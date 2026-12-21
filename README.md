@@ -131,3 +131,7 @@ One-time setup: npm only allows a trusted publisher on a package that already ex
 first version is published by hand (`npm login`, then `npm publish`). Then, on npmjs.com, open
 the package's settings and add a trusted publisher: GitHub Actions, user `mohofo7`, repository
 `react-barg`, workflow `release.yml`.
+
+## License
+
+[MIT](LICENSE) © Mohammad Hosein Forghani ([@mohofo7](https://github.com/mohofo7))
