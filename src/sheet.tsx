@@ -292,6 +292,9 @@ function Content({
         free = inContent;
         scroller.style.scrollSnapType = free ? 'none' : 'y mandatory';
       }
+      // Off the bottom: close now instead of when the scroll settles, so a swipe on the page
+      // right after a fast fling does not catch the closing sheet and pull it back up.
+      if (latest.current.dismissible && scroller.scrollTop <= 1) return settle();
       if (!hasScrollEnd) {
         clearTimeout(timer);
         timer = setTimeout(settle, 120);
