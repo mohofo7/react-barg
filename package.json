@@ -1,6 +1,6 @@
 {
   "name": "react-barg",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A small, accessible, SSR-safe bottom sheet for React, built on native scroll.",
   "license": "MIT",
   "repository": {
@@ -65,5 +65,10 @@
     "typescript": "^5.9.3",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
-  }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "homepage": "https://github.com/mohofo7/barg#readme"
 }

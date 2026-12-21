@@ -2,12 +2,24 @@
 
 A small, accessible, SSR-safe bottom sheet for React. Built on native scroll, with no animation libraries.
 
-Work in progress.
+- **Native feel.** Dragging, flinging and momentum are the browser's own scrolling, like Google Search's sheet. No animation runs in JavaScript.
+- **Small.** About 2 kB brotlied, no dependencies.
+- **Accessible.** Built on `<dialog>`: focus trap, inert page, Escape, labelled by its title, keyboard-operable handle.
+- **SSR-safe.** Works with Next.js App Router (parts are client components) and Pages Router, Remix and Vite.
+- **Unstyled.** Bring your own classes. `data-state` and `data-snap` attributes for styling.
+
+## Install
+
+```sh
+npm install react-barg
+```
+
+React 17 or later.
 
 ## Usage
 
 ```tsx
-import { Sheet } from 'react-barg';
+import * as Sheet from 'react-barg';
 
 <Sheet.Root snapPoints={[0.5, 1]}>
   <Sheet.Trigger>Open</Sheet.Trigger>
@@ -43,9 +55,29 @@ for anything else you want to animate.
 | `modal` | `true` | Traps focus, makes the page inert and shows the backdrop. |
 | `dismissible` | `true` | Whether dragging down, Escape and backdrop clicks close it. |
 
+A starting point for the CSS:
+
+```css
+.backdrop { background: rgb(0 0 0 / 0.4); }
+.sheet { background: white; border-radius: 16px 16px 0 0; padding: 0 16px 16px; }
+.handle { display: block; width: 40px; height: 5px; margin: 8px auto; border: 0; border-radius: 3px; background: #ccc; }
+```
+
 Styling hooks: `data-state="open" | "closed"` on the trigger, sheet, panel and backdrop,
 `data-snap` on the panel, and `data-barg-sheet`, `data-barg-panel`, `data-barg-backdrop`,
 `data-barg-handle` to target parts.
+
+### Next.js and server rendering
+
+Every part is a client component, so a Server Component can render them directly; use
+`import * as Sheet from 'react-barg'` (named exports, which React Server Components can reference).
+A closed sheet renders nothing on the server. See [`examples/nextjs`](examples/nextjs) for the
+App Router and the Pages Router side by side.
+
+### Browser support
+
+Current Chrome, Edge, Firefox and Safari (16 or later), on desktop and mobile. Browsers without
+`scrollend` fall back to a short debounce.
 
 ### How it works
 
@@ -66,4 +98,11 @@ npm run dev         # playground at http://localhost:5173
 npm run e2e         # Playwright tests against the playground
 ```
 
-CI runs all of the above on Node 22 and runs the tests against React 17, 18 and 19.
+CI runs all of the above on Node 22, runs the tests against React 17, 18 and 19, and builds the
+Next.js example.
+
+## Releasing
+
+Add an npm automation token as the `NPM_TOKEN` repository secret, bump `version` in
+`package.json`, then publish a GitHub release. The release workflow builds, tests and runs
+`npm publish --provenance`.
