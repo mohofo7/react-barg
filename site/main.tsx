@@ -213,7 +213,10 @@ function App() {
     <>
       <header className="top">
         <div className="wrap">
-          <strong>react-barg</strong>
+          <strong className="brand">
+            <img src="/logo.svg" alt="" width="24" height="24" />
+            react-barg
+          </strong>
           <nav>
             <a href="#demos">Demos</a>
             <a href="#docs">Docs</a>
@@ -229,6 +232,9 @@ function App() {
           <p>
             Small, accessible and SSR-safe. Dragging, flinging and momentum are the browser's own scrolling, so it feels
             native on every phone, with no animation library and no dependencies.
+          </p>
+          <p className="meaning">
+            <em>Barg</em> (برگ) is Persian for <em>leaf</em>, and also a sheet of paper.
           </p>
           <div className="install">
             <code>npm install @mohofo7/react-barg</code>

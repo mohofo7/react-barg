@@ -1,4 +1,8 @@
+<p align="center"><img src="site/public/logo.svg" alt="" width="96" height="96"></p>
+
 # react-barg
+
+*Barg* (برگ) is Persian for *leaf*, and also a sheet of paper.
 
 A small, accessible, SSR-safe bottom sheet for React. Built on native scroll, with no animation libraries.
 
