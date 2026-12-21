@@ -95,11 +95,18 @@ npm test            # Vitest
 npm run build       # tsup: ESM + CJS + types, with a 'use client' directive
 npm run size        # size-limit budget check
 npm run dev         # playground at http://localhost:5173
+npm run site        # demo and docs site at http://localhost:5173
 npm run e2e         # Playwright tests against the playground
 ```
 
 CI runs all of the above on Node 22, runs the tests against React 17, 18 and 19, and builds the
 Next.js example.
+
+## Demo and docs site
+
+`site/` is a one-page demo and docs site, hosted on Vercel. `vercel.json` tells Vercel to build it
+with `npm run build:site` and serve `site/dist`. Each push to `main` deploys production, and each
+pull request gets a preview.
 
 ## Releasing
 

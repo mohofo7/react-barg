@@ -1,0 +1,440 @@
+import { useState, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import * as Sheet from '../src';
+
+const REPO = 'https://github.com/mohofo7/react-barg';
+
+/* ---------- Demos ---------- */
+
+function DemoCard({ title, children, sheet }: { title: string; children: ReactNode; sheet: ReactNode }) {
+  return (
+    <div className="demo">
+      <h3>{title}</h3>
+      <p>{children}</p>
+      {sheet}
+    </div>
+  );
+}
+
+function ContentHeight() {
+  return (
+    <Sheet.Root>
+      <Sheet.Trigger className="btn">Open</Sheet.Trigger>
+      <Sheet.Content className="sheet" backdropClassName="backdrop">
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Share</Sheet.Title>
+        <Sheet.Description>No snap points, so the sheet is as tall as its content.</Sheet.Description>
+        <ul className="list">
+          <li>Copy link</li>
+          <li>Send by email</li>
+          <li>Save to collection</li>
+        </ul>
+        <div className="row">
+          <Sheet.Close className="btn">Cancel</Sheet.Close>
+        </div>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
+function SnapPoints() {
+  const [snap, setSnap] = useState(0);
+  const points = [0.35, 0.65, 0.95];
+  return (
+    <Sheet.Root snapPoints={points} onSnapChange={setSnap} onOpenChange={(o) => o && setSnap(0)}>
+      <Sheet.Trigger className="btn">Open</Sheet.Trigger>
+      <Sheet.Content className="sheet" backdropClassName="backdrop">
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Snap points</Sheet.Title>
+        <Sheet.Description>
+          Drag or fling between {points.map((p) => `${p * 100}%`).join(', ')}. Click the handle, or focus it and use the arrow
+          keys.
+        </Sheet.Description>
+        <p className="snap-readout">
+          Resting at snap point {snap} ({points[snap]! * 100}%)
+        </p>
+        <ul className="list">
+          {Array.from({ length: 24 }, (_, i) => (
+            <li key={i}>Result {i + 1}</li>
+          ))}
+        </ul>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
+function Controlled() {
+  const [open, setOpen] = useState(false);
+  const [snap, setSnap] = useState(0);
+  return (
+    <Sheet.Root open={open} onOpenChange={setOpen} snapPoints={[0.4, 0.9]} activeSnap={snap} onSnapChange={setSnap}>
+      <button className="btn" onClick={() => { setSnap(0); setOpen(true); }}>
+        Open small
+      </button>{' '}
+      <button className="btn" onClick={() => { setSnap(1); setOpen(true); }}>
+        Open full
+      </button>
+      <Sheet.Content className="sheet" backdropClassName="backdrop">
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Controlled</Sheet.Title>
+        <Sheet.Description>Open state and snap point live in your component state.</Sheet.Description>
+        <div className="row">
+          <button className="btn" onClick={() => setSnap(snap ? 0 : 1)}>
+            {snap ? 'Shrink' : 'Expand'}
+          </button>
+          <button className="btn" onClick={() => setOpen(false)}>
+            Close from state
+          </button>
+        </div>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
+function NotDismissible() {
+  return (
+    <Sheet.Root snapPoints={[0.45]} dismissible={false}>
+      <Sheet.Trigger className="btn">Open</Sheet.Trigger>
+      <Sheet.Content className="sheet" backdropClassName="backdrop">
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Confirm your order</Sheet.Title>
+        <Sheet.Description>
+          Dragging down, Escape and the backdrop do nothing here. The sheet springs back; only the buttons close it.
+        </Sheet.Description>
+        <div className="row">
+          <Sheet.Close className="btn primary">Place order</Sheet.Close>
+          <Sheet.Close className="btn">Go back</Sheet.Close>
+        </div>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
+function NonModal() {
+  return (
+    <Sheet.Root snapPoints={[0.25, 0.6]} modal={false}>
+      <Sheet.Trigger className="btn">Open</Sheet.Trigger>
+      <Sheet.Content className="sheet">
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Nearby places</Sheet.Title>
+        <Sheet.Description>No backdrop and no focus trap. The page behind stays scrollable and clickable.</Sheet.Description>
+        <ul className="list">
+          {['Café Lumen', 'Bookshop on 5th', 'Riverside Park', 'Night market'].map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+        <div className="row">
+          <Sheet.Close className="btn">Close</Sheet.Close>
+        </div>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
+function FormSheet() {
+  return (
+    <Sheet.Root snapPoints={[0.6, 0.95]}>
+      <Sheet.Trigger className="btn">Open</Sheet.Trigger>
+      <Sheet.Content className="sheet" backdropClassName="backdrop">
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Filters</Sheet.Title>
+        <Sheet.Description>Tab through the fields: focus stays inside the sheet until it closes.</Sheet.Description>
+        <div className="chips">
+          {['Open now', 'Free delivery', 'Top rated', 'Vegetarian'].map((c) => (
+            <label key={c}>
+              <input type="checkbox" /> {c}
+            </label>
+          ))}
+        </div>
+        <label className="field">
+          Max price
+          <input type="number" defaultValue={20} />
+        </label>
+        <label className="field">
+          Search
+          <input type="search" placeholder="Pizza, sushi…" />
+        </label>
+        <div className="row">
+          <Sheet.Close className="btn primary">Show results</Sheet.Close>
+          <Sheet.Close className="btn">Cancel</Sheet.Close>
+        </div>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
+function Progress() {
+  return (
+    <Sheet.Root snapPoints={[0.5, 0.9]}>
+      <Sheet.Trigger className="btn">Open</Sheet.Trigger>
+      <Sheet.Content className="sheet fancy" backdropClassName="backdrop">
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Driven by CSS</Sheet.Title>
+        <Sheet.Description>
+          This panel scales with <code>--barg-progress</code> as you drag it. Pure CSS, no JavaScript animation.
+        </Sheet.Description>
+        <pre>{`.sheet.fancy {
+  transform: scale(calc(0.94 + 0.06 * var(--barg-progress)));
+}`}</pre>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
+/* ---------- Docs ---------- */
+
+const Code = ({ children }: { children: string }) => (
+  <pre>
+    <code>{children.trim()}</code>
+  </pre>
+);
+
+function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>{head.map((h) => <th key={h}>{h}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const c = (s: string) => <code>{s}</code>;
+
+function App() {
+  return (
+    <>
+      <header className="top">
+        <div className="wrap">
+          <strong>react-barg</strong>
+          <nav>
+            <a href="#demos">Demos</a>
+            <a href="#docs">Docs</a>
+            <a href="#api">API</a>
+            <a href={REPO}>GitHub</a>
+          </nav>
+        </div>
+      </header>
+
+      <main className="wrap">
+        <div className="hero">
+          <h1>A bottom sheet that scrolls like the page.</h1>
+          <p>
+            Small, accessible and SSR-safe. Dragging, flinging and momentum are the browser's own scrolling, so it feels
+            native on every phone, with no animation library and no dependencies.
+          </p>
+          <div className="install">
+            <code>npm install react-barg</code>
+          </div>
+        </div>
+
+        <section id="demos">
+          <h2>Demos</h2>
+          <p className="lead">Best on a phone, or with your browser's device mode. Every sheet here is styled by this page's CSS.</p>
+          <div className="demos">
+            <DemoCard title="Content height" sheet={<ContentHeight />}>
+              Without snap points the sheet fits its content, like an action menu.
+            </DemoCard>
+            <DemoCard title="Snap points" sheet={<SnapPoints />}>
+              Three resting heights and a long list that scrolls inside the sheet at full height.
+            </DemoCard>
+            <DemoCard title="Controlled" sheet={<Controlled />}>
+              Drive <code>open</code> and <code>activeSnap</code> from your own state.
+            </DemoCard>
+            <DemoCard title="Not dismissible" sheet={<NotDismissible />}>
+              For steps the user must answer. Only explicit buttons close it.
+            </DemoCard>
+            <DemoCard title="Non-modal" sheet={<NonModal />}>
+              Sits over the page like a map's place list. The page stays usable.
+            </DemoCard>
+            <DemoCard title="Form and focus" sheet={<FormSheet />}>
+              Focus is trapped while open and returns to the trigger on close.
+            </DemoCard>
+            <DemoCard title="Progress variable" sheet={<Progress />}>
+              Animate anything from <code>--barg-progress</code> with plain CSS.
+            </DemoCard>
+          </div>
+          <div className="map">Page content behind the non-modal sheet</div>
+        </section>
+
+        <section id="docs">
+          <h2>Getting started</h2>
+          <Code>{`npm install react-barg`}</Code>
+          <p>React 17 or later. The package ships no CSS; you style every part with your own classes.</p>
+          <Code>{`
+import * as Sheet from 'react-barg';
+
+export function Filters() {
+  return (
+    <Sheet.Root snapPoints={[0.5, 1]}>
+      <Sheet.Trigger>Open</Sheet.Trigger>
+      <Sheet.Content className="sheet" backdropClassName="backdrop">
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Filters</Sheet.Title>
+        <Sheet.Description>Narrow down the results.</Sheet.Description>
+        {/* … */}
+        <Sheet.Close>Done</Sheet.Close>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}`}</Code>
+          <p>A starting point for the CSS:</p>
+          <Code>{`
+.backdrop { background: rgb(0 0 0 / 0.4); }
+.sheet { background: white; border-radius: 16px 16px 0 0; padding: 0 16px 16px; }
+.handle { display: block; width: 40px; height: 5px; margin: 8px auto;
+          border: 0; border-radius: 3px; background: #ccc; }`}</Code>
+
+          <h3>Snap points</h3>
+          <p>
+            {c('snapPoints')} lists the heights the sheet rests at, smallest first. A number up to {c('1')} is a fraction
+            of the viewport height; a larger number is pixels. So {c('[200, 0.9]')} rests at 200px and at 90% of the
+            screen. The panel is as tall as the largest snap point, and its content scrolls inside it. Leave{' '}
+            {c('snapPoints')} out and the sheet sizes itself to its content, up to the full screen.
+          </p>
+
+          <h3>Controlled state</h3>
+          <Code>{`
+const [open, setOpen] = useState(false);
+const [snap, setSnap] = useState(0);
+
+<Sheet.Root open={open} onOpenChange={setOpen}
+            snapPoints={[0.4, 0.9]} activeSnap={snap} onSnapChange={setSnap}>
+  …
+</Sheet.Root>`}</Code>
+          <p>
+            Each pair can be controlled on its own. An uncontrolled sheet opens at {c('defaultSnap')} every time.
+          </p>
+
+          <h3>Styling</h3>
+          <p>Every part takes {c('className')}, {c('style')} and the usual HTML props. Hooks for CSS:</p>
+          <Table
+            head={['Hook', 'On', 'Value']}
+            rows={[
+              [c('data-state'), 'trigger, sheet, panel, backdrop', c('"open" | "closed"')],
+              [c('data-snap'), 'panel', 'index of the current snap point'],
+              [c('--barg-progress'), 'sheet (inherited by the panel)', '0 when closed, 1 at the lowest snap point'],
+              [
+                <>
+                  {c('data-barg-sheet')} {c('data-barg-panel')} {c('data-barg-backdrop')} {c('data-barg-handle')}
+                </>,
+                'each part',
+                'present, to target parts without classes',
+              ],
+            ]}
+          />
+          <p>The backdrop's opacity already follows {c('--barg-progress')}, so it fades as the sheet is dragged.</p>
+
+          <h3>Next.js and server rendering</h3>
+          <p>
+            Every part is a client component ({c("'use client'")} is in the bundle), so a Server Component can render
+            them directly. Import with {c("import * as Sheet from 'react-barg'")}: the parts are named exports, which
+            React Server Components can reference. A closed sheet renders nothing on the server. Works with the App
+            Router, the Pages Router, Remix and Vite. See{' '}
+            <a href={`${REPO}/tree/main/examples/nextjs`}>examples/nextjs</a>.
+          </p>
+
+          <h3>Accessibility</h3>
+          <ul>
+            <li>
+              Built on {c('<dialog>')}. A modal sheet uses {c('showModal()')}: focus is trapped, the rest of the page is
+              inert, and focus returns to the trigger on close.
+            </li>
+            <li>{c('Sheet.Title')} and {c('Sheet.Description')} name and describe the dialog. Without a title, pass {c('aria-label')} to {c('Sheet.Content')}.</li>
+            <li>Escape closes a dismissible sheet. On a non-modal sheet, focus must be inside it.</li>
+            <li>
+              {c('Sheet.Handle')} is a button: activating it moves to the next snap point, and the arrow keys move up
+              and down.
+            </li>
+            <li>Respects {c('prefers-reduced-motion')}: programmatic moves jump instead of scrolling smoothly.</li>
+          </ul>
+
+          <h3>How it works</h3>
+          <p>
+            The sheet is a native {c('<dialog>')} holding a full-screen scroll container: a spacer one screen tall,
+            then the panel. Opening scrolls the panel up into view. Dragging, flinging and momentum are the browser's own
+            scrolling, CSS scroll snap picks the resting point, and scrolling back to the bottom closes the sheet. No
+            animation runs in JavaScript, which is why it stays smooth on slow phones.
+          </p>
+
+          <h3>Browser support</h3>
+          <p>
+            Current Chrome, Edge, Firefox and Safari 16 or later, on desktop and mobile. Browsers without{' '}
+            {c('scrollend')} fall back to a short debounce.
+          </p>
+        </section>
+
+        <section id="api">
+          <h2>API</h2>
+          <h3>Parts</h3>
+          <Table
+            head={['Part', 'Renders', '']}
+            rows={[
+              [c('Sheet.Root'), 'nothing', 'Holds state and options.'],
+              [c('Sheet.Trigger'), c('<button>'), <>Opens the sheet. Sets {c('aria-expanded')}.</>],
+              [
+                c('Sheet.Content'),
+                <>{c('<dialog>')} and the panel</>,
+                <>
+                  Props go to the panel; {c('aria-label')}, {c('aria-labelledby')} and {c('aria-describedby')} go to
+                  the dialog.
+                </>,
+              ],
+              [c('Sheet.Handle'), c('<button>'), 'Click for the next snap point; arrow keys move up and down.'],
+              [c('Sheet.Title'), c('<h2>'), "The sheet's accessible name."],
+              [c('Sheet.Description'), c('<p>'), "The sheet's accessible description."],
+              [c('Sheet.Close'), c('<button>'), 'Closes the sheet.'],
+            ]}
+          />
+          <p>
+            {c('Trigger')}, {c('Handle')} and {c('Close')} call your {c('onClick')} first; call{' '}
+            {c('event.preventDefault()')} to stop their default action.
+          </p>
+
+          <h3>Sheet.Root props</h3>
+          <Table
+            head={['Prop', 'Type', 'Default', '']}
+            rows={[
+              [c('open'), c('boolean'), '', 'Controlled open state.'],
+              [c('defaultOpen'), c('boolean'), c('false'), 'Initial open state when uncontrolled.'],
+              [c('onOpenChange'), c('(open: boolean) => void'), '', 'Called when the sheet opens or closes.'],
+              [c('snapPoints'), c('number[]'), 'content height', 'Resting heights, smallest first. ≤ 1 is a fraction of the viewport, > 1 is pixels.'],
+              [c('defaultSnap'), c('number'), c('0'), 'Index the sheet opens at when uncontrolled.'],
+              [c('activeSnap'), c('number'), '', 'Controlled index of the current snap point.'],
+              [c('onSnapChange'), c('(index: number) => void'), '', 'Called when the sheet rests at another snap point.'],
+              [c('modal'), c('boolean'), c('true'), 'Trap focus, make the page inert and show the backdrop.'],
+              [c('dismissible'), c('boolean'), c('true'), 'Whether dragging down, Escape and backdrop clicks close it.'],
+            ]}
+          />
+
+          <h3>Sheet.Content props</h3>
+          <Table
+            head={['Prop', 'Type', '']}
+            rows={[
+              [c('backdropClassName'), c('string'), 'Class for the backdrop of a modal sheet.'],
+              ['…rest', c('HTMLAttributes<HTMLDivElement>'), 'Passed to the panel.'],
+            ]}
+          />
+
+          <h3>Types</h3>
+          <Code>{`import type { SheetRootProps, SheetContentProps, SnapPoint } from 'react-barg';`}</Code>
+        </section>
+      </main>
+
+      <footer>
+        <div className="wrap">
+          MIT licensed. <a href={REPO}>Source on GitHub</a> · <a href="https://www.npmjs.com/package/react-barg">npm</a>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

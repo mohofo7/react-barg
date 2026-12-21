@@ -44,7 +44,9 @@
     "size": "size-limit",
     "prepublishOnly": "npm run build",
     "e2e": "playwright test",
-    "dev": "vite playground"
+    "dev": "vite playground",
+    "site": "vite site",
+    "build:site": "vite build site --outDir dist --emptyOutDir"
   },
   "peerDependencies": {
     "react": ">=17",
