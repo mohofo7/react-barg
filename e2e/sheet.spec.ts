@@ -185,12 +185,19 @@ test('past the top snap point, scrolling goes on into the content and stays ther
   await settled(page);
   expect(Math.abs(await panelTop(page) - (vh * 0.1 - 200))).toBeLessThan(2);
   await expect(panel(page)).toHaveCSS('overflow-y', 'visible');
+  // Far past one screen, snapping is off so nothing can pull the sheet back.
+  await scroller(page).evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+  await settled(page);
+  await expect(scroller(page)).toHaveCSS('scroll-snap-type', 'none');
+  const atEnd = await scroller(page).evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+  expect(atEnd).toBeLessThan(2);
 });
 
 test('a sheet that is not dismissible cannot be dragged below its snap point', async ({ page }) => {
   await openSheet(page, 'Not dismissible');
   await settled(page);
   expect(await scroller(page).evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(page.locator('[data-barg-backdrop]')).toHaveCSS('opacity', '1');
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(dialog(page)).toHaveCount(0);
 });

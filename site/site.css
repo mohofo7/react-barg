@@ -31,7 +31,7 @@ code, pre { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; fo
 pre { background: var(--code-bg); padding: 14px 16px; border-radius: 10px; overflow-x: auto; line-height: 1.5; }
 
 .wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
-header.top { border-bottom: 1px solid var(--line); }
+header.top { border-bottom: 1px solid var(--line); border-radius: 18px 18px 0 0; }
 header.top .wrap { display: flex; align-items: center; gap: 20px; height: 56px; }
 header.top strong { font-size: 1.05rem; }
 .brand { display: inline-flex; align-items: center; gap: 8px; }
@@ -66,7 +66,7 @@ h3 { margin: 32px 0 8px; font-size: 1.15rem; }
 .demo .btn { align-self: flex-start; }
 
 table { width: 100%; border-collapse: collapse; font-size: 0.93rem; margin: 12px 0; }
-th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); border-radius: 18px 18px 0 0; }
 th { font-weight: 600; color: var(--muted); }
 td:first-child { white-space: nowrap; }
 .table-scroll { overflow-x: auto; }
@@ -84,8 +84,9 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9r
   max-width: 640px;
   margin: 0 auto;
 }
+.sheet-header { display: flow-root; position: sticky; top: 0; z-index: 1; background: var(--card); margin: 0 -20px; padding: 0 20px 8px; border-bottom: 1px solid var(--line); border-radius: 18px 18px 0 0; }
 .sheet h2 { margin: 4px 0 4px; font-size: 1.2rem; }
-.sheet > p { margin: 0 0 16px; color: var(--muted); }
+.sheet > p, .sheet-header > p { margin: 0 0 16px; color: var(--muted); }
 .handle {
   display: block; width: 44px; height: 5px; margin: 10px auto 12px; padding: 0;
   border: 0; border-radius: 3px; background: var(--line); cursor: grab;
@@ -93,7 +94,7 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9r
 .handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .sheet .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
 .list { list-style: none; padding: 0; margin: 0; }
-.list li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.list li { padding: 12px 0; border-bottom: 1px solid var(--line); border-radius: 18px 18px 0 0; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chips label { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.92rem; }
 .field { display: grid; gap: 4px; margin: 12px 0; }

@@ -274,19 +274,59 @@ function Content({
         if (index >= 0 && index !== snap) setSnap(index);
       }
     };
+    // Scroll offset where the sheet is fully open; past it, the user is scrolling the content.
+    const fullyOpen = () => {
+      const marker = markersRef.current[markersRef.current.length - 1];
+      return marker ? marker.offsetTop : scroller.scrollHeight - scroller.clientHeight;
+    };
+    let free = false;
     const onScroll = () => {
-      const progress = Math.min(1, scroller.scrollTop / (firstOpenOffset() || 1));
-      dialog.style.setProperty('--barg-progress', String(progress));
+      // A sheet that is not dismissible is always fully shown, so its backdrop stays put.
+      if (latest.current.dismissible) {
+        const progress = Math.min(1, scroller.scrollTop / (firstOpenOffset() || 1));
+        dialog.style.setProperty('--barg-progress', String(progress));
+      }
+      // Turn snapping off while in the content, so long content scrolls freely.
+      const inContent = scroller.scrollTop > fullyOpen() + 1;
+      if (inContent !== free) {
+        free = inContent;
+        scroller.style.scrollSnapType = free ? 'none' : 'y mandatory';
+      }
       if (!hasScrollEnd) {
         clearTimeout(timer);
         timer = setTimeout(settle, 120);
       }
     };
+    // With no content past the fully open position, a drag up would only bounce the whole
+    // sheet off the bottom of the screen: block it. Content that scrolls keeps its bounce.
+    let lastY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      lastY = e.touches[0]!.clientY;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const y = e.touches[0]!.clientY;
+      const up = y < lastY;
+      lastY = y;
+      const panel = panelRef.current!;
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      if (
+        up &&
+        e.cancelable &&
+        scroller.scrollTop >= max - 1 &&
+        max <= fullyOpen() + 1 &&
+        panel.scrollHeight <= panel.clientHeight
+      )
+        e.preventDefault();
+    };
     scroller.addEventListener('scroll', onScroll, { passive: true });
+    scroller.addEventListener('touchstart', onTouchStart, { passive: true });
+    scroller.addEventListener('touchmove', onTouchMove, { passive: false });
     if (hasScrollEnd) scroller.addEventListener('scrollend', settle);
     return () => {
       clearTimeout(timer);
       scroller.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('touchstart', onTouchStart);
+      scroller.removeEventListener('touchmove', onTouchMove);
       scroller.removeEventListener('scrollend', settle);
     };
   }, [present]);
@@ -338,7 +378,7 @@ function Content({
       aria-describedby={ariaDescribedBy ?? descriptionId}
       data-barg-sheet=""
       data-state={state}
-      style={{ ...dialogStyle, ['--barg-progress' as string]: 0, pointerEvents: modal ? undefined : 'none' }}
+      style={{ ...dialogStyle, ['--barg-progress' as string]: dismissible ? 0 : 1, pointerEvents: modal ? undefined : 'none' }}
       onCancel={(e) => {
         // Escape on a modal dialog: animate out instead of the instant native close.
         e.preventDefault();
