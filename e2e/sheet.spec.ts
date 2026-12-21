@@ -175,13 +175,24 @@ test('reopening starts at the first snap point, not where it was closed', async 
   expect(Math.abs(top - vh * 0.4)).toBeLessThan(2);
 });
 
-test('the panel scrolls its content only at the top snap point', async ({ page }) => {
+test('past the top snap point, scrolling goes on into the content and stays there', async ({ page }) => {
   await openSheet(page, 'Snap points');
   await settled(page);
-  await expect(panel(page)).toHaveCSS('overflow-y', 'hidden');
   await page.getByRole('button', { name: 'Resize sheet' }).click();
   await settled(page);
-  await expect(panel(page)).toHaveCSS('overflow-y', 'auto');
+  const vh = await viewportHeight(page);
+  await scroller(page).evaluate((el, top) => el.scrollTo({ top }), vh * 0.9 + 200);
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - (vh * 0.1 - 200))).toBeLessThan(2);
+  await expect(panel(page)).toHaveCSS('overflow-y', 'visible');
+});
+
+test('a sheet that is not dismissible cannot be dragged below its snap point', async ({ page }) => {
+  await openSheet(page, 'Not dismissible');
+  await settled(page);
+  expect(await scroller(page).evaluate((el) => el.scrollTop)).toBe(0);
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog(page)).toHaveCount(0);
 });
 
 test('opening focuses the dialog itself, so nothing scrolls a button into view', async ({ page }) => {

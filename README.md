@@ -91,8 +91,10 @@ The sheet is a native `<dialog>` holding a full-screen scroll container: a space
 then the panel. Opening jumps to the snap point and slides the panel up with a CSS transform
 (Web Animations API, no library). Dragging, flinging and momentum are the browser's own scrolling,
 CSS scroll snap picks the resting point, and scrolling back to the bottom closes the sheet. With
-snap points, the panel's own content scrolls only at the top snap point; below it, a drag on the
-panel moves the sheet.
+snap points there is no inner scroller: content taller than the top snap point scrolls on in the
+same gesture once the sheet is fully open, as on Google Search. Make a header `position: sticky`
+to keep it in view. A sheet that is not dismissible stops at its lowest snap point with the
+browser's own overscroll bounce.
 
 ## Development
 
