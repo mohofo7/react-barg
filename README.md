@@ -2,6 +2,8 @@
 
 A small, accessible, SSR-safe bottom sheet for React. Built on native scroll, with no animation libraries.
 
+**[Live demos and docs](https://react-barg.vercel.app/)**
+
 - **Native feel.** Dragging, flinging and momentum are the browser's own scrolling, like Google Search's sheet. No animation runs in JavaScript.
 - **Small.** About 2 kB brotlied, no dependencies.
 - **Accessible.** Built on `<dialog>`: focus trap, inert page, Escape, labelled by its title, keyboard-operable handle.
@@ -104,7 +106,8 @@ Next.js example.
 
 ## Demo and docs site
 
-`site/` is a one-page demo and docs site, hosted on Vercel. `vercel.json` tells Vercel to build it
+`site/` is a one-page demo and docs site, hosted on Vercel at
+https://react-barg.vercel.app/. `vercel.json` tells Vercel to build it
 with `npm run build:site` and serve `site/dist`. Each push to `main` deploys production, and each
 pull request gets a preview.
 
