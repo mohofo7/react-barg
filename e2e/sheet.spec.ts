@@ -183,3 +183,10 @@ test('the panel scrolls its content only at the top snap point', async ({ page }
   await settled(page);
   await expect(panel(page)).toHaveCSS('overflow-y', 'auto');
 });
+
+test('opening focuses the dialog itself, so nothing scrolls a button into view', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await expect(dialog(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  expect(await dialog(page).evaluate((el) => el.contains(document.activeElement) && el !== document.activeElement)).toBe(true);
+});

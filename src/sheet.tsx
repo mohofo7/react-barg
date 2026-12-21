@@ -127,6 +127,7 @@ const dialogStyle: CSSProperties = {
   border: 0,
   background: 'transparent',
   overflow: 'hidden',
+  outline: 'none',
 };
 
 const scrollerStyle: CSSProperties = {
@@ -194,8 +195,12 @@ function Content({
     const target = () => (marker ? marker.offsetTop : scroller.scrollHeight - scroller.clientHeight);
     // Reopened while closing: the dialog is still open, so scroll back up from where it is.
     if (!dialog.open) {
+      // Focus the dialog itself, not its first button: on iOS, focusing a button that is still
+      // below the screen scrolls the sheet to reveal it, so it opens at the wrong height.
+      dialog.autofocus = true;
       if (modal) dialog.showModal();
       else dialog.show();
+      if (document.activeElement !== dialog) dialog.focus({ preventScroll: true });
       // Jump straight to the snap point, then slide the scroller up from below with a
       // transform. Smooth-scrolling a scroller that has just appeared jumps on iOS, and it
       // can show the sheet at a stale height for a frame.
@@ -284,6 +289,7 @@ function Content({
   return (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : titleId)}
       aria-describedby={ariaDescribedBy ?? descriptionId}
