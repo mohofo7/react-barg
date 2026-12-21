@@ -347,7 +347,7 @@ function Content({
   // Snap points: rows for the scroll room below the top snap point, the gap above the panel
   // when fully open, and the panel. No snap points: the panel sits at the bottom.
   const layout: CSSProperties = top
-    ? { display: 'grid', gridTemplateRows: `calc(${top} - ${shift}) calc(100% - ${top}) ${top} auto` }
+    ? { display: 'grid', gridTemplateColumns: '100%', gridTemplateRows: `calc(${top} - ${shift}) calc(100% - ${top}) ${top} auto` }
     : dismissible
       ? {}
       : { display: 'flex', flexDirection: 'column' };

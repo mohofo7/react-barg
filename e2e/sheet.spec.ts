@@ -208,3 +208,15 @@ test('opening focuses the dialog itself, so nothing scrolls a button into view',
   await page.keyboard.press('Tab');
   expect(await dialog(page).evaluate((el) => el.contains(document.activeElement) && el !== document.activeElement)).toBe(true);
 });
+
+test('wide content does not make the sheet wider than the screen', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  const width = await panel(page).evaluate((el) => {
+    const wide = document.createElement('pre');
+    wide.textContent = 'x'.repeat(400);
+    wide.style.overflowX = 'auto';
+    el.append(wide);
+    return el.getBoundingClientRect().width;
+  });
+  expect(width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+});
