@@ -71,7 +71,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "homepage": "https://github.com/mohofo7/react-barg#readme",
+  "homepage": "https://react-barg.vercel.app/",
   "bugs": {
     "url": "https://github.com/mohofo7/react-barg/issues"
   }

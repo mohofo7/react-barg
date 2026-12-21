@@ -34,6 +34,8 @@ pre { background: var(--code-bg); padding: 14px 16px; border-radius: 10px; overf
 header.top { border-bottom: 1px solid var(--line); }
 header.top .wrap { display: flex; align-items: center; gap: 20px; height: 56px; }
 header.top strong { font-size: 1.05rem; }
+.brand { display: inline-flex; align-items: center; gap: 8px; }
+.hero p.meaning { font-size: 0.95rem; margin-top: -12px; }
 header.top nav { display: flex; gap: 16px; margin-left: auto; font-size: 0.95rem; }
 header.top nav a { color: var(--muted); text-decoration: none; }
 header.top nav a:hover { color: var(--fg); }
