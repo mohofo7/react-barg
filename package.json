@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mohofo7/barg.git"
+    "url": "git+https://github.com/mohofo7/react-barg.git"
   },
   "keywords": [
     "react",
@@ -70,5 +70,8 @@
     "access": "public",
     "provenance": true
   },
-  "homepage": "https://github.com/mohofo7/barg#readme"
+  "homepage": "https://github.com/mohofo7/react-barg#readme",
+  "bugs": {
+    "url": "https://github.com/mohofo7/react-barg/issues"
+  }
 }
