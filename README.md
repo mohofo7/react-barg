@@ -11,7 +11,7 @@ A small, accessible, SSR-safe bottom sheet for React. Built on native scroll, wi
 ## Install
 
 ```sh
-npm install react-barg
+npm install @mohofo7/react-barg
 ```
 
 React 17 or later.
@@ -19,7 +19,7 @@ React 17 or later.
 ## Usage
 
 ```tsx
-import * as Sheet from 'react-barg';
+import * as Sheet from '@mohofo7/react-barg';
 
 <Sheet.Root snapPoints={[0.5, 1]}>
   <Sheet.Trigger>Open</Sheet.Trigger>
@@ -70,7 +70,7 @@ Styling hooks: `data-state="open" | "closed"` on the trigger, sheet, panel and b
 ### Next.js and server rendering
 
 Every part is a client component, so a Server Component can render them directly; use
-`import * as Sheet from 'react-barg'` (named exports, which React Server Components can reference).
+`import * as Sheet from '@mohofo7/react-barg'` (named exports, which React Server Components can reference).
 A closed sheet renders nothing on the server. See [`examples/nextjs`](examples/nextjs) for the
 App Router and the Pages Router side by side.
 
