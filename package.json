@@ -44,7 +44,9 @@
     "size": "size-limit",
     "prepublishOnly": "npm run build",
     "e2e": "playwright test",
-    "dev": "vite playground"
+    "dev": "vite playground",
+    "site": "vite site",
+    "build:site": "vite build site --base=/react-barg/ --outDir dist --emptyOutDir"
   },
   "peerDependencies": {
     "react": ">=17",
@@ -70,7 +72,7 @@
     "access": "public",
     "provenance": true
   },
-  "homepage": "https://github.com/mohofo7/react-barg#readme",
+  "homepage": "https://mohofo7.github.io/react-barg/",
   "bugs": {
     "url": "https://github.com/mohofo7/react-barg/issues"
   }

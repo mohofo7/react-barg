@@ -2,6 +2,8 @@
 
 A small, accessible, SSR-safe bottom sheet for React. Built on native scroll, with no animation libraries.
 
+**[Live demos and docs](https://mohofo7.github.io/react-barg/)**
+
 - **Native feel.** Dragging, flinging and momentum are the browser's own scrolling, like Google Search's sheet. No animation runs in JavaScript.
 - **Small.** About 2 kB brotlied, no dependencies.
 - **Accessible.** Built on `<dialog>`: focus trap, inert page, Escape, labelled by its title, keyboard-operable handle.
@@ -95,11 +97,18 @@ npm test            # Vitest
 npm run build       # tsup: ESM + CJS + types, with a 'use client' directive
 npm run size        # size-limit budget check
 npm run dev         # playground at http://localhost:5173
+npm run site        # demo and docs site at http://localhost:5173
 npm run e2e         # Playwright tests against the playground
 ```
 
 CI runs all of the above on Node 22, runs the tests against React 17, 18 and 19, and builds the
 Next.js example.
+
+## Demo and docs site
+
+`site/` is the page at https://mohofo7.github.io/react-barg/. `pages.yml` builds it with
+`npm run build:site` and deploys it to GitHub Pages on every push to `main`. One-time setup: in the
+repository's Settings, Pages, set Source to GitHub Actions.
 
 ## Releasing
 

@@ -1,0 +1,110 @@
+:root {
+  --bg: #fbfaf8;
+  --fg: #1c1b19;
+  --muted: #6b6760;
+  --line: #e6e3dd;
+  --card: #fff;
+  --accent: #2f5bea;
+  --code-bg: #f2f0ec;
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.6;
+  background: var(--bg);
+  color: var(--fg);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141413;
+    --fg: #ecebe8;
+    --muted: #a19d95;
+    --line: #2d2c29;
+    --card: #1d1d1b;
+    --accent: #7c9bff;
+    --code-bg: #232320;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--accent); }
+code, pre { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.875em; }
+:not(pre) > code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+pre { background: var(--code-bg); padding: 14px 16px; border-radius: 10px; overflow-x: auto; line-height: 1.5; }
+
+.wrap { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+header.top { border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 20px; height: 56px; }
+header.top strong { font-size: 1.05rem; }
+header.top nav { display: flex; gap: 16px; margin-left: auto; font-size: 0.95rem; }
+header.top nav a { color: var(--muted); text-decoration: none; }
+header.top nav a:hover { color: var(--fg); }
+
+.hero { padding: 64px 0 40px; }
+.hero h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.02em; }
+.hero p { font-size: 1.15rem; color: var(--muted); max-width: 36em; margin: 0 0 24px; }
+.install { display: inline-flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; background: var(--code-bg); }
+.install code { font-size: 0.95rem; }
+
+section { padding: 32px 0; }
+section > h2 { font-size: 1.6rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+h3 { margin: 32px 0 8px; font-size: 1.15rem; }
+.lead { color: var(--muted); margin-top: 0; }
+
+.demos { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 20px; }
+.demo { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.demo h3 { margin: 0; font-size: 1rem; }
+.demo p { margin: 0; color: var(--muted); font-size: 0.92rem; flex: 1; }
+
+.btn {
+  font: inherit; font-size: 0.95rem; font-weight: 500;
+  padding: 8px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--card); color: var(--fg);
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.demo .btn { align-self: flex-start; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.93rem; margin: 12px 0; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; color: var(--muted); }
+td:first-child { white-space: nowrap; }
+.table-scroll { overflow-x: auto; }
+
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; padding: 24px 0 48px; margin-top: 32px; }
+
+/* The sheet itself: everything react-barg renders is styled here, nothing comes from the package. */
+.backdrop { background: rgb(0 0 0 / 0.45); }
+.sheet {
+  background: var(--card);
+  color: var(--fg);
+  border-radius: 18px 18px 0 0;
+  padding: 0 20px 24px;
+  box-shadow: 0 -4px 32px rgb(0 0 0 / 0.18);
+  max-width: 640px;
+  margin: 0 auto;
+}
+.sheet h2 { margin: 4px 0 4px; font-size: 1.2rem; }
+.sheet > p { margin: 0 0 16px; color: var(--muted); }
+.handle {
+  display: block; width: 44px; height: 5px; margin: 10px auto 12px; padding: 0;
+  border: 0; border-radius: 3px; background: var(--line); cursor: grab;
+}
+.handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.sheet .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips label { display: inline-flex; gap: 6px; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.92rem; }
+.field { display: grid; gap: 4px; margin: 12px 0; }
+.field input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.snap-readout { font-variant-numeric: tabular-nums; color: var(--muted); }
+/* --barg-progress goes from 0 (closed) to 1 (at the lowest snap point). */
+.sheet.fancy { transform: scale(calc(0.94 + 0.06 * var(--barg-progress))); transform-origin: bottom center; }
+
+.map {
+  height: 260px; border-radius: 14px; border: 1px solid var(--line); margin-top: 16px;
+  background:
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--card);
+  display: grid; place-items: center; color: var(--muted);
+}

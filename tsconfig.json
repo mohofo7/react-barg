@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "e2e", "playground", "*.config.ts"]
+  "include": ["src", "e2e", "playground", "site", "*.config.ts"]
 }
