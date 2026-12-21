@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Sheet, type SheetRootProps } from '../src';
+import * as Sheet from '../src';
+import type { SheetRootProps } from '../src';
 
 function Demo({ label, ...props }: Omit<SheetRootProps, 'open' | 'onOpenChange'> & { label: string }) {
   const [snap, setSnap] = useState<number>();

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { renderToString } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
-import { Sheet } from './sheet';
+import * as Sheet from './sheet';
 
 test('server-renders a closed sheet as nothing', () => {
   const html = renderToString(

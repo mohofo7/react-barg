@@ -419,4 +419,4 @@ function Handle({ onClick, onKeyDown, ...props }: ButtonHTMLAttributes<HTMLButto
   );
 }
 
-export const Sheet = { Root, Trigger, Content, Handle, Title, Description, Close };
+export { Root, Trigger, Content, Handle, Title, Description, Close };
