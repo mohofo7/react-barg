@@ -148,3 +148,45 @@ test('a controlled sheet follows activeSnap', async ({ page }) => {
   await settled(page);
   expect(Math.abs(await panelTop(page) - vh * 0.1)).toBeLessThan(2);
 });
+
+test('opening slides the sheet up from below, already at its snap point', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  const vh = await viewportHeight(page);
+  const state = await scroller(page).evaluate((el) => ({
+    scrollTop: el.scrollTop,
+    animations: el.getAnimations().length,
+  }));
+  expect(Math.abs(state.scrollTop - vh * 0.4)).toBeLessThan(2);
+  expect(state.animations).toBe(1);
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - vh * 0.6)).toBeLessThan(2);
+});
+
+test('reopening starts at the first snap point, not where it was closed', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  await page.getByRole('button', { name: 'Resize sheet' }).click();
+  await settled(page);
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Snap points', exact: true }).click();
+  const vh = await viewportHeight(page);
+  const top = await scroller(page).evaluate((el) => el.scrollTop);
+  expect(Math.abs(top - vh * 0.4)).toBeLessThan(2);
+});
+
+test('the panel scrolls its content only at the top snap point', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  await expect(panel(page)).toHaveCSS('overflow-y', 'hidden');
+  await page.getByRole('button', { name: 'Resize sheet' }).click();
+  await settled(page);
+  await expect(panel(page)).toHaveCSS('overflow-y', 'auto');
+});
+
+test('opening focuses the dialog itself, so nothing scrolls a button into view', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await expect(dialog(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  expect(await dialog(page).evaluate((el) => el.contains(document.activeElement) && el !== document.activeElement)).toBe(true);
+});

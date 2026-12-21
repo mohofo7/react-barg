@@ -88,9 +88,11 @@ Current Chrome, Edge, Firefox and Safari (16 or later), on desktop and mobile. B
 ### How it works
 
 The sheet is a native `<dialog>` holding a full-screen scroll container: a spacer one screen tall,
-then the panel. Opening scrolls the panel up into view. Dragging, flinging and momentum are the
-browser's own scrolling, CSS scroll snap picks the resting point, and scrolling back to the bottom
-closes the sheet. No animation runs in JavaScript.
+then the panel. Opening jumps to the snap point and slides the panel up with a CSS transform
+(Web Animations API, no library). Dragging, flinging and momentum are the browser's own scrolling,
+CSS scroll snap picks the resting point, and scrolling back to the bottom closes the sheet. With
+snap points, the panel's own content scrolls only at the top snap point; below it, a drag on the
+panel moves the sheet.
 
 ## Development
 
