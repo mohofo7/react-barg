@@ -103,6 +103,13 @@ Next.js example.
 
 ## Releasing
 
-Add an npm automation token as the `NPM_TOKEN` repository secret, bump `version` in
-`package.json`, then publish a GitHub release. The release workflow builds, tests and runs
-`npm publish --provenance`.
+Releases publish from GitHub Actions with npm trusted publishing, so no npm token is stored.
+
+1. Bump `version` in `package.json` and merge it.
+2. Publish a GitHub release. `release.yml` tests, builds and runs `npm publish`, authenticated by
+   the workflow's OIDC identity, with provenance.
+
+One-time setup: npm only allows a trusted publisher on a package that already exists, so the
+first version is published by hand (`npm login`, then `npm publish`). Then, on npmjs.com, open
+the package's settings and add a trusted publisher: GitHub Actions, user `mohofo7`, repository
+`react-barg`, workflow `release.yml`.
