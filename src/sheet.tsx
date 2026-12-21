@@ -166,6 +166,7 @@ function Content({
     useSheetContext('Content');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const markersRef = useRef<(HTMLDivElement | null)[]>([]);
   const [present, setPresent] = useState(open);
   // Read the latest values in DOM listeners without re-subscribing.
@@ -189,14 +190,25 @@ function Content({
     const dialog = dialogRef.current;
     const scroller = scrollerRef.current;
     if (!open || !dialog || !scroller) return;
-    // Reopened while closing: keep the current position and scroll back up from there.
+    const marker = markersRef.current[snap] ?? markersRef.current[0];
+    const target = () => (marker ? marker.offsetTop : scroller.scrollHeight - scroller.clientHeight);
+    // Reopened while closing: the dialog is still open, so scroll back up from where it is.
     if (!dialog.open) {
       if (modal) dialog.showModal();
       else dialog.show();
-      scroller.scrollTop = 0;
+      // Jump straight to the snap point, then slide the scroller up from below with a
+      // transform. Smooth-scrolling a scroller that has just appeared jumps on iOS, and it
+      // can show the sheet at a stale height for a frame.
+      const top = target();
+      scroller.scrollTop = top;
+      if (behavior() === 'smooth' && scroller.animate) {
+        const timing = { duration: 350, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
+        scroller.animate([{ transform: `translateY(${top}px)` }, { transform: 'none' }], timing);
+        backdropRef.current?.animate([{ opacity: 0 }, {}], timing);
+      }
+      return;
     }
-    const marker = markersRef.current[snap] ?? markersRef.current[0];
-    const top = marker ? marker.offsetTop : scroller.scrollHeight - scroller.clientHeight;
+    const top = target();
     if (Math.abs(scroller.scrollTop - top) <= 1) return;
     const frame = requestAnimationFrame(() => scroller.scrollTo({ top, behavior: behavior() }));
     return () => cancelAnimationFrame(frame);
@@ -263,7 +275,10 @@ function Content({
   const dismiss = () => {
     if (dismissible) setOpen(false);
   };
-  const maxSnap = snapPoints?.length ? toLength(Math.max(...snapPoints)) : undefined;
+  const top = snapPoints?.length ? Math.max(...snapPoints) : undefined;
+  const maxSnap = top === undefined ? undefined : toLength(top);
+  // Below the top snap point the panel does not scroll, so a drag on it moves the sheet.
+  const expanded = top === undefined || (snapPoints![snap] ?? snapPoints![0]) === top;
   const state = open ? 'open' : 'closed';
 
   return (
@@ -286,6 +301,7 @@ function Content({
     >
       {modal && (
         <div
+          ref={backdropRef}
           className={backdropClassName}
           data-barg-backdrop=""
           data-state={state}
@@ -318,7 +334,7 @@ function Content({
           style={{
             position: 'relative',
             boxSizing: 'border-box',
-            overflowY: 'auto',
+            overflowY: expanded ? 'auto' : 'hidden',
             pointerEvents: 'auto',
             ...(maxSnap ? { height: maxSnap } : { maxHeight: '100%', scrollSnapAlign: 'end' }),
             ...style,
