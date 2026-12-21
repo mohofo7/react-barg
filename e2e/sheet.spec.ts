@@ -175,13 +175,31 @@ test('reopening starts at the first snap point, not where it was closed', async 
   expect(Math.abs(top - vh * 0.4)).toBeLessThan(2);
 });
 
-test('the panel scrolls its content only at the top snap point', async ({ page }) => {
+test('past the top snap point, scrolling goes on into the content and stays there', async ({ page }) => {
   await openSheet(page, 'Snap points');
   await settled(page);
-  await expect(panel(page)).toHaveCSS('overflow-y', 'hidden');
   await page.getByRole('button', { name: 'Resize sheet' }).click();
   await settled(page);
-  await expect(panel(page)).toHaveCSS('overflow-y', 'auto');
+  const vh = await viewportHeight(page);
+  await scroller(page).evaluate((el, top) => el.scrollTo({ top }), vh * 0.9 + 200);
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - (vh * 0.1 - 200))).toBeLessThan(2);
+  await expect(panel(page)).toHaveCSS('overflow-y', 'visible');
+  // Far past one screen, snapping is off so nothing can pull the sheet back.
+  await scroller(page).evaluate((el) => el.scrollTo({ top: el.scrollHeight }));
+  await settled(page);
+  await expect(scroller(page)).toHaveCSS('scroll-snap-type', 'none');
+  const atEnd = await scroller(page).evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+  expect(atEnd).toBeLessThan(2);
+});
+
+test('a sheet that is not dismissible cannot be dragged below its snap point', async ({ page }) => {
+  await openSheet(page, 'Not dismissible');
+  await settled(page);
+  expect(await scroller(page).evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(page.locator('[data-barg-backdrop]')).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog(page)).toHaveCount(0);
 });
 
 test('opening focuses the dialog itself, so nothing scrolls a button into view', async ({ page }) => {
@@ -189,4 +207,16 @@ test('opening focuses the dialog itself, so nothing scrolls a button into view',
   await expect(dialog(page)).toBeFocused();
   await page.keyboard.press('Tab');
   expect(await dialog(page).evaluate((el) => el.contains(document.activeElement) && el !== document.activeElement)).toBe(true);
+});
+
+test('wide content does not make the sheet wider than the screen', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  const width = await panel(page).evaluate((el) => {
+    const wide = document.createElement('pre');
+    wide.textContent = 'x'.repeat(400);
+    wide.style.overflowX = 'auto';
+    el.append(wide);
+    return el.getBoundingClientRect().width;
+  });
+  expect(width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
 });

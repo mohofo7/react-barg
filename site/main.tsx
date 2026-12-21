@@ -163,6 +163,26 @@ function FormSheet() {
   );
 }
 
+function StickyHeader() {
+  return (
+    <Sheet.Root snapPoints={[0.5, 0.95]}>
+      <Sheet.Trigger className="btn">Open</Sheet.Trigger>
+      <Sheet.Content className="sheet" backdropClassName="backdrop">
+        <div className="sheet-header">
+          <Sheet.Handle className="handle" />
+          <Sheet.Title>Inbox</Sheet.Title>
+          <Sheet.Description>Keep scrolling past full height: this header stays at the top.</Sheet.Description>
+        </div>
+        <ul className="list">
+          {Array.from({ length: 60 }, (_, i) => (
+            <li key={i}>Message {i + 1}</li>
+          ))}
+        </ul>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function Progress() {
   return (
     <Sheet.Root snapPoints={[0.5, 0.9]}>
@@ -249,7 +269,10 @@ function App() {
               Without snap points the sheet fits its content, like an action menu.
             </DemoCard>
             <DemoCard title="Snap points" sheet={<SnapPoints />}>
-              Three resting heights and a long list that scrolls inside the sheet at full height.
+              Three resting heights and a long list that scrolls on once the sheet is at full height.
+            </DemoCard>
+            <DemoCard title="Sticky header" sheet={<StickyHeader />}>
+              A long list that scrolls on in the same swipe, under a <code>position: sticky</code> header.
             </DemoCard>
             <DemoCard title="Controlled" sheet={<Controlled />}>
               Drive <code>open</code> and <code>activeSnap</code> from your own state.

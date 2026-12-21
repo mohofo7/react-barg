@@ -141,6 +141,8 @@ const scrollerStyle: CSSProperties = {
 
 const fill: CSSProperties = { position: 'absolute', inset: 0 };
 
+const timing = { duration: 350, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
+
 export interface SheetContentProps extends HTMLAttributes<HTMLDivElement> {
   /** Class for the backdrop behind a modal sheet. Its opacity follows how far the sheet is open. */
   backdropClassName?: string;
@@ -168,6 +170,8 @@ function Content({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef<Animation | undefined>(undefined);
   const markersRef = useRef<(HTMLDivElement | null)[]>([]);
   const [present, setPresent] = useState(open);
   // Read the latest values in DOM listeners without re-subscribing.
@@ -194,6 +198,7 @@ function Content({
     const marker = markersRef.current[snap] ?? markersRef.current[0];
     const target = () => (marker ? marker.offsetTop : scroller.scrollHeight - scroller.clientHeight);
     // Reopened while closing: the dialog is still open, so scroll back up from where it is.
+    closingRef.current?.cancel();
     if (!dialog.open) {
       // Focus the dialog itself, not its first button: on iOS, focusing a button that is still
       // below the screen scrolls the sheet to reveal it, so it opens at the wrong height.
@@ -204,11 +209,9 @@ function Content({
       // Jump straight to the snap point, then slide the scroller up from below with a
       // transform. Smooth-scrolling a scroller that has just appeared jumps on iOS, and it
       // can show the sheet at a stale height for a frame.
-      const top = target();
-      scroller.scrollTop = top;
+      scroller.scrollTop = target();
       if (behavior() === 'smooth' && scroller.animate) {
-        const timing = { duration: 350, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
-        scroller.animate([{ transform: `translateY(${top}px)` }, { transform: 'none' }], timing);
+        scroller.animate([{ transform: `translateY(${visibleHeight()}px)` }, { transform: 'none' }], timing);
         backdropRef.current?.animate([{ opacity: 0 }, {}], timing);
       }
       return;
@@ -220,12 +223,25 @@ function Content({
   }, [open, present, snap]);
 
   // Close: scroll down to the closed position; the settle handler then closes the dialog.
+  // A sheet that is not dismissible cannot scroll below its first snap point, so it slides out.
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (open || !present || !scroller) return;
-    if (scroller.scrollTop <= 1) finishClose();
+    if (!dismissible) {
+      if (behavior() !== 'smooth' || !scroller.animate) return finishClose();
+      const out = { ...timing, fill: 'forwards' as const };
+      const anim = scroller.animate([{ transform: 'none' }, { transform: `translateY(${visibleHeight()}px)` }], out);
+      const fade = backdropRef.current?.animate([{}, { opacity: 0 }], out);
+      anim.onfinish = finishClose;
+      anim.oncancel = () => fade?.cancel();
+      closingRef.current = anim;
+    } else if (scroller.scrollTop <= 1) finishClose();
     else scroller.scrollTo({ top: 0, behavior: behavior() });
   }, [open, present]);
+
+  // How much of the panel is on screen: the distance it slides in and out.
+  const visibleHeight = () =>
+    Math.max(0, dialogRef.current!.clientHeight - panelRef.current!.getBoundingClientRect().top);
 
   const finishClose = () => {
     dialogRef.current?.close();
@@ -241,15 +257,15 @@ function Content({
     const hasScrollEnd = 'onscrollend' in window;
 
     const settle = () => {
-      const closed = scroller.scrollTop <= 1;
       const { open, setOpen, dismissible, snap, setSnap } = latest.current;
+      // A sheet that is not dismissible rests at its first snap point at scroll offset 0.
+      const closed = dismissible && scroller.scrollTop <= 1;
       if (!open) {
         // Closing, but the user may have caught the sheet mid-way: finish the trip down.
         if (closed) finishClose();
-        else scroller.scrollTo({ top: 0, behavior: behavior() });
+        else if (dismissible) scroller.scrollTo({ top: 0, behavior: behavior() });
       } else if (closed) {
-        if (dismissible) setOpen(false);
-        else scroller.scrollTo({ top: firstOpenOffset(), behavior: behavior() });
+        setOpen(false);
       } else {
         // Report the snap point the user dragged to.
         const index = markersRef.current.findIndex(
@@ -258,19 +274,62 @@ function Content({
         if (index >= 0 && index !== snap) setSnap(index);
       }
     };
+    // Scroll offset where the sheet is fully open; past it, the user is scrolling the content.
+    const fullyOpen = () => {
+      const marker = markersRef.current[markersRef.current.length - 1];
+      return marker ? marker.offsetTop : scroller.scrollHeight - scroller.clientHeight;
+    };
+    let free = false;
     const onScroll = () => {
-      const progress = Math.min(1, scroller.scrollTop / (firstOpenOffset() || 1));
-      dialog.style.setProperty('--barg-progress', String(progress));
+      // A sheet that is not dismissible is always fully shown, so its backdrop stays put.
+      if (latest.current.dismissible) {
+        const progress = Math.min(1, scroller.scrollTop / (firstOpenOffset() || 1));
+        dialog.style.setProperty('--barg-progress', String(progress));
+      }
+      // Turn snapping off while in the content, so long content scrolls freely.
+      const inContent = scroller.scrollTop > fullyOpen() + 1;
+      if (inContent !== free) {
+        free = inContent;
+        scroller.style.scrollSnapType = free ? 'none' : 'y mandatory';
+      }
+      // Off the bottom: close now instead of when the scroll settles, so a swipe on the page
+      // right after a fast fling does not catch the closing sheet and pull it back up.
+      if (latest.current.dismissible && scroller.scrollTop <= 1) return settle();
       if (!hasScrollEnd) {
         clearTimeout(timer);
         timer = setTimeout(settle, 120);
       }
     };
+    // With no content past the fully open position, a drag up would only bounce the whole
+    // sheet off the bottom of the screen: block it. Content that scrolls keeps its bounce.
+    let lastY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      lastY = e.touches[0]!.clientY;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const y = e.touches[0]!.clientY;
+      const up = y < lastY;
+      lastY = y;
+      const panel = panelRef.current!;
+      const max = scroller.scrollHeight - scroller.clientHeight;
+      if (
+        up &&
+        e.cancelable &&
+        scroller.scrollTop >= max - 1 &&
+        max <= fullyOpen() + 1 &&
+        panel.scrollHeight <= panel.clientHeight
+      )
+        e.preventDefault();
+    };
     scroller.addEventListener('scroll', onScroll, { passive: true });
+    scroller.addEventListener('touchstart', onTouchStart, { passive: true });
+    scroller.addEventListener('touchmove', onTouchMove, { passive: false });
     if (hasScrollEnd) scroller.addEventListener('scrollend', settle);
     return () => {
       clearTimeout(timer);
       scroller.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('touchstart', onTouchStart);
+      scroller.removeEventListener('touchmove', onTouchMove);
       scroller.removeEventListener('scrollend', settle);
     };
   }, [present]);
@@ -280,11 +339,38 @@ function Content({
   const dismiss = () => {
     if (dismissible) setOpen(false);
   };
-  const top = snapPoints?.length ? Math.max(...snapPoints) : undefined;
-  const maxSnap = top === undefined ? undefined : toLength(top);
-  // Below the top snap point the panel does not scroll, so a drag on it moves the sheet.
-  const expanded = top === undefined || (snapPoints![snap] ?? snapPoints![0]) === top;
   const state = open ? 'open' : 'closed';
+  const top = snapPoints?.length ? toLength(Math.max(...snapPoints)) : undefined;
+  // Without dismissal the scroll range starts at the first snap point, so a drag down
+  // stops there with the browser's own overscroll bounce instead of leaving the screen.
+  const shift = dismissible || !snapPoints?.length ? '0px' : toLength(snapPoints[0]!);
+  // Snap points: rows for the scroll room below the top snap point, the gap above the panel
+  // when fully open, and the panel. No snap points: the panel sits at the bottom.
+  const layout: CSSProperties = top
+    ? { display: 'grid', gridTemplateColumns: '100%', gridTemplateRows: `calc(${top} - ${shift}) calc(100% - ${top}) ${top} auto` }
+    : dismissible
+      ? {}
+      : { display: 'flex', flexDirection: 'column' };
+  const panel = (
+    <div
+      ref={panelRef}
+      data-barg-panel=""
+      data-state={state}
+      data-snap={snapPoints ? snap : undefined}
+      {...panelProps}
+      style={{
+        position: 'relative',
+        boxSizing: 'border-box',
+        pointerEvents: 'auto',
+        ...(top
+          ? { minHeight: '100%' }
+          : { maxHeight: '100%', overflowY: 'auto', flexShrink: 0, scrollSnapAlign: 'end' }),
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
 
   return (
     <dialog
@@ -295,7 +381,7 @@ function Content({
       aria-describedby={ariaDescribedBy ?? descriptionId}
       data-barg-sheet=""
       data-state={state}
-      style={{ ...dialogStyle, ['--barg-progress' as string]: 0, pointerEvents: modal ? undefined : 'none' }}
+      style={{ ...dialogStyle, ['--barg-progress' as string]: dismissible ? 0 : 1, pointerEvents: modal ? undefined : 'none' }}
       onCancel={(e) => {
         // Escape on a modal dialog: animate out instead of the instant native close.
         e.preventDefault();
@@ -316,12 +402,12 @@ function Content({
       )}
       <div
         ref={scrollerRef}
-        style={scrollerStyle}
+        style={{ ...scrollerStyle, ...layout }}
         onClick={(e) => {
-          if (e.target === e.currentTarget || e.target === e.currentTarget.firstChild) dismiss();
+          if (!panelRef.current!.contains(e.target as Node)) dismiss();
         }}
       >
-        <div style={{ height: '100%', scrollSnapAlign: 'start' }} />
+        <div style={top ? { scrollSnapAlign: 'start' } : dismissible ? { height: '100%', scrollSnapAlign: 'start' } : { flex: '1 0 0' }} />
         {snapPoints?.map((s, i) => (
           <div
             key={i}
@@ -329,25 +415,20 @@ function Content({
               markersRef.current[i] = el;
             }}
             aria-hidden
-            style={{ position: 'absolute', top: toLength(s), height: 1, width: 1, scrollSnapAlign: 'start' }}
+            style={{
+              position: 'absolute',
+              top: `calc(${toLength(s)} - ${shift})`,
+              height: 1,
+              width: 1,
+              scrollSnapAlign: 'start',
+            }}
           />
         ))}
-        <div
-          data-barg-panel=""
-          data-state={state}
-          data-snap={snapPoints ? snap : undefined}
-          {...panelProps}
-          style={{
-            position: 'relative',
-            boxSizing: 'border-box',
-            overflowY: expanded ? 'auto' : 'hidden',
-            pointerEvents: 'auto',
-            ...(maxSnap ? { height: maxSnap } : { maxHeight: '100%', scrollSnapAlign: 'end' }),
-            ...style,
-          }}
-        >
-          {children}
-        </div>
+        {/* With snap points, the gap above the panel and the panel form one snap area. When the
+            content is taller than the top snap point, that area is taller than the screen, so a
+            drag goes on into the content in the same gesture: there is no inner scroller. */}
+        {top && <div style={{ gridRow: '2 / 5', gridColumn: 1, scrollSnapAlign: 'start', pointerEvents: 'none' }} />}
+        {top ? <div style={{ gridRow: '3 / 5', gridColumn: 1 }}>{panel}</div> : panel}
       </div>
     </dialog>
   );
