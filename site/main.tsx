@@ -231,7 +231,7 @@ function App() {
             native on every phone, with no animation library and no dependencies.
           </p>
           <div className="install">
-            <code>npm install react-barg</code>
+            <code>npm install @mohofo7/react-barg</code>
           </div>
         </div>
 
@@ -266,10 +266,10 @@ function App() {
 
         <section id="docs">
           <h2>Getting started</h2>
-          <Code>{`npm install react-barg`}</Code>
+          <Code>{`npm install @mohofo7/react-barg`}</Code>
           <p>React 17 or later. The package ships no CSS; you style every part with your own classes.</p>
           <Code>{`
-import * as Sheet from 'react-barg';
+import * as Sheet from '@mohofo7/react-barg';
 
 export function Filters() {
   return (
@@ -335,7 +335,7 @@ const [snap, setSnap] = useState(0);
           <h3>Next.js and server rendering</h3>
           <p>
             Every part is a client component ({c("'use client'")} is in the bundle), so a Server Component can render
-            them directly. Import with {c("import * as Sheet from 'react-barg'")}: the parts are named exports, which
+            them directly. Import with {c("import * as Sheet from '@mohofo7/react-barg'")}: the parts are named exports, which
             React Server Components can reference. A closed sheet renders nothing on the server. Works with the App
             Router, the Pages Router, Remix and Vite. See{' '}
             <a href={`${REPO}/tree/main/examples/nextjs`}>examples/nextjs</a>.
@@ -424,13 +424,13 @@ const [snap, setSnap] = useState(0);
           />
 
           <h3>Types</h3>
-          <Code>{`import type { SheetRootProps, SheetContentProps, SnapPoint } from 'react-barg';`}</Code>
+          <Code>{`import type { SheetRootProps, SheetContentProps, SnapPoint } from '@mohofo7/react-barg';`}</Code>
         </section>
       </main>
 
       <footer>
         <div className="wrap">
-          MIT licensed. <a href={REPO}>Source on GitHub</a> · <a href="https://www.npmjs.com/package/react-barg">npm</a>
+          MIT licensed. <a href={REPO}>Source on GitHub</a> · <a href="https://www.npmjs.com/package/@mohofo7/react-barg">npm</a>
         </div>
       </footer>
     </>

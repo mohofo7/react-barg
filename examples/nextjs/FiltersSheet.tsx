@@ -1,4 +1,4 @@
-import * as Sheet from 'react-barg';
+import * as Sheet from '@mohofo7/react-barg';
 
 // No 'use client' needed here: react-barg's parts are client components already,
 // so a Server Component can render them directly.
