@@ -1,9 +1,11 @@
+import * as React from 'react';
 import {
   createContext,
   useContext,
   useEffect,
   useRef,
   useState,
+  type ButtonHTMLAttributes,
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
@@ -17,10 +19,22 @@ interface SheetContextValue {
   open: boolean;
   setOpen: (open: boolean) => void;
   snapPoints?: SnapPoint[];
-  defaultSnap: number;
+  snap: number;
+  setSnap: (index: number) => void;
   modal: boolean;
   dismissible: boolean;
+  titleId?: string;
+  descriptionId?: string;
+  setTitleId: (id?: string) => void;
+  setDescriptionId: (id?: string) => void;
 }
+
+let idCount = 0;
+// shortcut: React 17 has no useId, so ids come from a counter and can differ between server and client there.
+// The computed key stops bundlers warning that React 17 has no `useId` export.
+const useId: () => string =
+  (React as unknown as Record<string, () => string>)[' useId '.trim()] ??
+  (() => useState(() => `barg-${++idCount}`)[0]);
 
 const SheetContext = createContext<SheetContextValue | null>(null);
 
@@ -40,6 +54,10 @@ export interface SheetRootProps {
   snapPoints?: SnapPoint[];
   /** Index into `snapPoints` the sheet opens at. Default 0. */
   defaultSnap?: number;
+  /** Controlled index of the snap point the sheet rests at. */
+  activeSnap?: number;
+  /** Called when the sheet comes to rest at another snap point, by drag or by `Sheet.Handle`. */
+  onSnapChange?: (index: number) => void;
   /** Modal sheets trap focus, make the page inert and show a backdrop. Default true. */
   modal?: boolean;
   /** Whether dragging down, Escape and backdrop clicks close the sheet. Default true. */
@@ -53,18 +71,43 @@ function Root({
   onOpenChange,
   snapPoints,
   defaultSnap = 0,
+  activeSnap,
+  onSnapChange,
   modal = true,
   dismissible = true,
   children,
 }: SheetRootProps) {
   const [uncontrolled, setUncontrolled] = useState(defaultOpen);
+  const [uncontrolledSnap, setUncontrolledSnap] = useState(defaultSnap);
+  const [titleId, setTitleId] = useState<string>();
+  const [descriptionId, setDescriptionId] = useState<string>();
   const open = openProp ?? uncontrolled;
   const setOpen = (next: boolean) => {
+    if (next === open) return;
     if (openProp === undefined) setUncontrolled(next);
+    // An uncontrolled sheet opens at its default snap point each time.
+    if (next && activeSnap === undefined) setUncontrolledSnap(defaultSnap);
     onOpenChange?.(next);
   };
+  const setSnap = (index: number) => {
+    if (activeSnap === undefined) setUncontrolledSnap(index);
+    onSnapChange?.(index);
+  };
+  const value = {
+    open,
+    setOpen,
+    snapPoints,
+    snap: activeSnap ?? uncontrolledSnap,
+    setSnap,
+    modal,
+    dismissible,
+    titleId,
+    descriptionId,
+    setTitleId,
+    setDescriptionId,
+  };
   return (
-    <SheetContext.Provider value={{ open, setOpen, snapPoints, defaultSnap, modal, dismissible }}>
+    <SheetContext.Provider value={value}>
       {children}
     </SheetContext.Provider>
   );
@@ -119,14 +162,15 @@ function Content({
   'aria-describedby': ariaDescribedBy,
   ...panelProps
 }: SheetContentProps) {
-  const { open, setOpen, snapPoints, defaultSnap, modal, dismissible } = useSheetContext('Content');
+  const { open, setOpen, snapPoints, snap, setSnap, modal, dismissible, titleId, descriptionId } =
+    useSheetContext('Content');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const markersRef = useRef<(HTMLDivElement | null)[]>([]);
   const [present, setPresent] = useState(open);
   // Read the latest values in DOM listeners without re-subscribing.
-  const latest = useRef({ open, setOpen, dismissible });
-  latest.current = { open, setOpen, dismissible };
+  const latest = useRef({ open, setOpen, dismissible, snap, setSnap });
+  latest.current = { open, setOpen, dismissible, snap, setSnap };
 
   if (open && !present) setPresent(true);
 
@@ -140,7 +184,7 @@ function Content({
     return marker ? marker.offsetTop : scroller.scrollHeight - scroller.clientHeight;
   };
 
-  // Open: show the dialog at the closed position, then scroll up to the opening snap point.
+  // Open, or move to a new snap point: show the dialog if needed, then scroll to the snap point.
   useIsomorphicLayoutEffect(() => {
     const dialog = dialogRef.current;
     const scroller = scrollerRef.current;
@@ -151,11 +195,12 @@ function Content({
       else dialog.show();
       scroller.scrollTop = 0;
     }
-    const marker = markersRef.current[defaultSnap] ?? markersRef.current[0];
+    const marker = markersRef.current[snap] ?? markersRef.current[0];
     const top = marker ? marker.offsetTop : scroller.scrollHeight - scroller.clientHeight;
+    if (Math.abs(scroller.scrollTop - top) <= 1) return;
     const frame = requestAnimationFrame(() => scroller.scrollTo({ top, behavior: behavior() }));
     return () => cancelAnimationFrame(frame);
-  }, [open, present]);
+  }, [open, present, snap]);
 
   // Close: scroll down to the closed position; the settle handler then closes the dialog.
   useEffect(() => {
@@ -180,7 +225,7 @@ function Content({
 
     const settle = () => {
       const closed = scroller.scrollTop <= 1;
-      const { open, setOpen, dismissible } = latest.current;
+      const { open, setOpen, dismissible, snap, setSnap } = latest.current;
       if (!open) {
         // Closing, but the user may have caught the sheet mid-way: finish the trip down.
         if (closed) finishClose();
@@ -188,6 +233,12 @@ function Content({
       } else if (closed) {
         if (dismissible) setOpen(false);
         else scroller.scrollTo({ top: firstOpenOffset(), behavior: behavior() });
+      } else {
+        // Report the snap point the user dragged to.
+        const index = markersRef.current.findIndex(
+          (m) => m && Math.abs(m.offsetTop - scroller.scrollTop) <= 1,
+        );
+        if (index >= 0 && index !== snap) setSnap(index);
       }
     };
     const onScroll = () => {
@@ -213,14 +264,16 @@ function Content({
     if (dismissible) setOpen(false);
   };
   const maxSnap = snapPoints?.length ? toLength(Math.max(...snapPoints)) : undefined;
+  const state = open ? 'open' : 'closed';
 
   return (
     <dialog
       ref={dialogRef}
       aria-label={ariaLabel}
-      aria-labelledby={ariaLabelledBy}
-      aria-describedby={ariaDescribedBy}
+      aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : titleId)}
+      aria-describedby={ariaDescribedBy ?? descriptionId}
       data-barg-sheet=""
+      data-state={state}
       style={{ ...dialogStyle, ['--barg-progress' as string]: 0, pointerEvents: modal ? undefined : 'none' }}
       onCancel={(e) => {
         // Escape on a modal dialog: animate out instead of the instant native close.
@@ -235,6 +288,7 @@ function Content({
         <div
           className={backdropClassName}
           data-barg-backdrop=""
+          data-state={state}
           style={{ ...fill, opacity: 'var(--barg-progress)' }}
         />
       )}
@@ -258,6 +312,8 @@ function Content({
         ))}
         <div
           data-barg-panel=""
+          data-state={state}
+          data-snap={snapPoints ? snap : undefined}
           {...panelProps}
           style={{
             position: 'relative',
@@ -275,4 +331,92 @@ function Content({
   );
 }
 
-export const Sheet = { Root, Content };
+/** Opens the sheet. A `<button>` that takes all button props. */
+function Trigger({ onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { open, setOpen } = useSheetContext('Trigger');
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      data-state={open ? 'open' : 'closed'}
+      {...props}
+      onClick={(e) => {
+        onClick?.(e);
+        if (!e.defaultPrevented) setOpen(true);
+      }}
+    />
+  );
+}
+
+/** Closes the sheet. A `<button>` that takes all button props. */
+function Close({ onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { setOpen } = useSheetContext('Close');
+  return (
+    <button
+      type="button"
+      {...props}
+      onClick={(e) => {
+        onClick?.(e);
+        if (!e.defaultPrevented) setOpen(false);
+      }}
+    />
+  );
+}
+
+function useLabel(part: 'Title' | 'Description', id: string | undefined) {
+  const ctx = useSheetContext(part);
+  const generated = useId();
+  const resolved = id ?? generated;
+  const set = part === 'Title' ? ctx.setTitleId : ctx.setDescriptionId;
+  useIsomorphicLayoutEffect(() => {
+    set(resolved);
+    return () => set(undefined);
+  }, [resolved]);
+  return resolved;
+}
+
+/** Names the sheet for assistive technology. Renders an `<h2>`. */
+function Title({ id, ...props }: HTMLAttributes<HTMLHeadingElement>) {
+  return <h2 id={useLabel('Title', id)} {...props} />;
+}
+
+/** Describes the sheet for assistive technology. Renders a `<p>`. */
+function Description({ id, ...props }: HTMLAttributes<HTMLParagraphElement>) {
+  return <p id={useLabel('Description', id)} {...props} />;
+}
+
+/**
+ * A drag handle that also works without a pointer: activating it moves to the next snap point
+ * (wrapping to the first), and the arrow keys move up and down between snap points.
+ * Dragging works anywhere on the sheet; the handle is the visible and keyboard affordance.
+ */
+function Handle({ onClick, onKeyDown, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { snapPoints, snap, setSnap } = useSheetContext('Handle');
+  const count = snapPoints?.length ?? 0;
+  const move = (index: number) => {
+    if (count > 1) setSnap(Math.max(0, Math.min(count - 1, index)));
+  };
+  return (
+    <button
+      type="button"
+      aria-label="Resize sheet"
+      data-barg-handle=""
+      {...props}
+      onClick={(e) => {
+        onClick?.(e);
+        if (!e.defaultPrevented && count > 1) setSnap((snap + 1) % count);
+      }}
+      onKeyDown={(e) => {
+        onKeyDown?.(e);
+        if (e.defaultPrevented) return;
+        if (e.key === 'ArrowUp') move(snap + 1);
+        else if (e.key === 'ArrowDown') move(snap - 1);
+        else return;
+        e.preventDefault();
+      }}
+    />
+  );
+}
+
+export const Sheet = { Root, Trigger, Content, Handle, Title, Description, Close };

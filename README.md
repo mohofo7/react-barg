@@ -9,30 +9,43 @@ Work in progress.
 ```tsx
 import { Sheet } from 'react-barg';
 
-function Example() {
-  const [open, setOpen] = useState(false);
-  return (
-    <Sheet.Root open={open} onOpenChange={setOpen} snapPoints={[0.5, 1]}>
-      <button onClick={() => setOpen(true)}>Open</button>
-      <Sheet.Content className="sheet" backdropClassName="backdrop" aria-label="Menu">
-        …
-      </Sheet.Content>
-    </Sheet.Root>
-  );
-}
+<Sheet.Root snapPoints={[0.5, 1]}>
+  <Sheet.Trigger>Open</Sheet.Trigger>
+  <Sheet.Content className="sheet" backdropClassName="backdrop">
+    <Sheet.Handle className="handle" />
+    <Sheet.Title>Filters</Sheet.Title>
+    <Sheet.Description>Narrow down the results.</Sheet.Description>
+    …
+    <Sheet.Close>Done</Sheet.Close>
+  </Sheet.Content>
+</Sheet.Root>;
 ```
 
-The package ships no CSS. Give the panel and the backdrop your own classes; the backdrop's
+The package ships no CSS. Every part takes `className` and the usual HTML props. The backdrop's
 opacity follows how far the sheet is open, and `--barg-progress` (0 to 1) is set on the sheet
 for anything else you want to animate.
+
+| Part | Renders | |
+| --- | --- | --- |
+| `Sheet.Root` | nothing | State and options. |
+| `Sheet.Trigger` | `<button>` | Opens the sheet. Has `aria-expanded`. |
+| `Sheet.Content` | `<dialog>` and the panel | Props go to the panel. `backdropClassName` styles the backdrop. |
+| `Sheet.Handle` | `<button>` | Click moves to the next snap point; arrow keys move up and down. |
+| `Sheet.Title` | `<h2>` | Becomes the sheet's accessible name. |
+| `Sheet.Description` | `<p>` | Becomes the sheet's accessible description. |
+| `Sheet.Close` | `<button>` | Closes the sheet. |
 
 | `Sheet.Root` prop | Default | |
 | --- | --- | --- |
 | `open`, `defaultOpen`, `onOpenChange` | | Controlled or uncontrolled open state. |
 | `snapPoints` | content height | Heights the sheet rests at, smallest first. Up to `1` is a fraction of the viewport, above is pixels. |
-| `defaultSnap` | `0` | Index of the snap point the sheet opens at. |
+| `activeSnap`, `defaultSnap`, `onSnapChange` | `0` | Controlled or uncontrolled index of the current snap point. |
 | `modal` | `true` | Traps focus, makes the page inert and shows the backdrop. |
 | `dismissible` | `true` | Whether dragging down, Escape and backdrop clicks close it. |
+
+Styling hooks: `data-state="open" | "closed"` on the trigger, sheet, panel and backdrop,
+`data-snap` on the panel, and `data-barg-sheet`, `data-barg-panel`, `data-barg-backdrop`,
+`data-barg-handle` to target parts.
 
 ### How it works
 
