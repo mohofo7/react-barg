@@ -234,10 +234,35 @@ test('wide content does not make the sheet wider than the screen', async ({ page
 });
 
 test('a sheet that is not dismissible stays open when Escape is pressed repeatedly', async ({ page }) => {
-  await openSheet(page, 'Not dismissible');
+  await openSheet(page, 'Side top fixed');
   await settled(page);
+  await page.getByRole('button', { name: 'Resize sheet' }).click();
+  await settled(page);
+  const before = await panel(page).boundingBox();
   for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
   await page.waitForTimeout(100);
   await expect(dialog(page)).toBeVisible();
-  await expect(dialog(page)).toHaveAttribute('open', '');
+  expect(await panel(page).boundingBox()).toEqual(before);
+});
+
+test('a scroll that ends just as the handle is pressed does not undo the press', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  const handle = page.getByRole('button', { name: 'Resize sheet' });
+  await handle.press('ArrowUp');
+  await settled(page);
+  // The previous scroll's end can arrive after the press but before the next scroll starts.
+  // Hold back the next frame, as a busy page would, to land in that gap every time.
+  await handle.evaluate(async (el) => {
+    const { requestAnimationFrame } = window;
+    window.requestAnimationFrame = (run) => window.setTimeout(run, 100, 0);
+    window.cancelAnimationFrame = clearTimeout;
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await new Promise((done) => setTimeout(done, 20));
+    el.closest('dialog')!.querySelector(':scope > div:not([data-barg-backdrop])')!.dispatchEvent(new Event('scrollend'));
+    window.requestAnimationFrame = requestAnimationFrame;
+    await new Promise((done) => setTimeout(done, 200));
+  });
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - (await viewportHeight(page)) * 0.6)).toBeLessThan(2);
 });

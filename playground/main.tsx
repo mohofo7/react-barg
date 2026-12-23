@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import * as Sheet from '../src';
-import type { SheetRootProps } from '../src';
+import type { SheetRootProps, SheetSide } from '../src';
 
 function Demo({ label, ...props }: Omit<SheetRootProps, 'open' | 'onOpenChange'> & { label: string }) {
   const [snap, setSnap] = useState<number>();
@@ -59,6 +59,23 @@ function Stacked({ label, portal, inner, ...outer }: SheetRootProps & { label: s
   );
 }
 
+function SwitchSide() {
+  const [side, setSide] = useState<SheetSide>('bottom');
+  return (
+    <Sheet.Root side={side} snapPoints={side === 'bottom' ? [0.4, 0.9] : undefined} onOpenChange={(open) => open && setSide('bottom')}>
+      <Sheet.Trigger>Switch side</Sheet.Trigger>
+      <Sheet.Content className="panel" backdropClassName="backdrop" aria-label="Switch side">
+        <input aria-label="Note" />
+        {(['bottom', 'top', 'left', 'right'] as const).map((s) => (
+          <button key={s} onClick={() => setSide(s)}>
+            To {s}
+          </button>
+        ))}
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function InitialFocus() {
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -83,7 +100,17 @@ function App() {
       <Stacked label="Stacked" inner={{ snapPoints: [0.3, 0.8] }} />
       <Stacked label="Stacked in a portal" portal inner={{ snapPoints: [0.3] }} />
       <Stacked label="Stacked non-modal" modal={false} snapPoints={[0.6]} inner={{ modal: false, snapPoints: [0.3] }} />
+      <Stacked label="Stacked on a side sheet" side="right" snapPoints={[0.8]} inner={{ snapPoints: [0.3, 0.8] }} />
+      <Stacked label="Stacked side sheets" side="left" snapPoints={[0.8]} inner={{ side: 'right', snapPoints: [0.6] }} />
       <Stacked label="Stacked modal on non-modal" modal={false} snapPoints={[0.6]} inner={{ snapPoints: [0.3] }} />
+      {(['top', 'left', 'right'] as const).map((side) => (
+        <span key={side}>
+          <Demo label={`Side ${side}`} side={side} />
+          <Demo label={`Side ${side} snap`} side={side} snapPoints={[0.4, 0.9]} />
+          <Demo label={`Side ${side} fixed`} side={side} snapPoints={[0.5, 0.8]} dismissible={false} />
+        </span>
+      ))}
+      <SwitchSide />
       <InitialFocus />
       {Array.from({ length: 40 }, (_, i) => (
         <p key={i}>Page content {i + 1}</p>

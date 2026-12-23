@@ -16,7 +16,7 @@ async function openBoth(page: Page, label: string) {
   await still(page);
 }
 
-for (const label of ['Stacked', 'Stacked in a portal', 'Stacked non-modal', 'Stacked modal on non-modal']) {
+for (const label of ['Stacked', 'Stacked in a portal', 'Stacked non-modal', 'Stacked modal on non-modal', 'Stacked on a side sheet', 'Stacked side sheets']) {
   test(`${label}: Escape closes one sheet at a time and gives focus back`, async ({ page }) => {
     await openBoth(page, label);
     await page.keyboard.press('Escape');
@@ -50,7 +50,7 @@ for (const label of ['Stacked', 'Stacked in a portal', 'Stacked non-modal', 'Sta
   });
 }
 
-for (const label of ['Stacked', 'Stacked in a portal', 'Stacked modal on non-modal']) {
+for (const label of ['Stacked', 'Stacked in a portal', 'Stacked modal on non-modal', 'Stacked on a side sheet', 'Stacked side sheets']) {
   test(`${label}: the backdrop closes only the second sheet`, async ({ page }) => {
     await openBoth(page, label);
     await page.mouse.click(10, 10);
@@ -74,4 +74,14 @@ test('the first sheet does not block a drag up on the second', async ({ page }) 
     return touch('touchmove', 400);
   });
   expect(blocked).toBe(false);
+});
+
+test('dragging the second sheet away leaves the side sheet under it open and in place', async ({ page }) => {
+  await openBoth(page, 'Stacked on a side sheet');
+  const left = () => first(page).locator('[data-barg-panel]').first().evaluate((el) => el.getBoundingClientRect().left);
+  const before = await left();
+  await second(page).locator(':scope > div:not([data-barg-backdrop])').evaluate((el) => el.scrollTo({ top: 0 }));
+  await expect(second(page)).toHaveCount(0);
+  await expect(first(page)).toHaveAttribute('data-state', 'open');
+  expect(await left()).toBe(before);
 });
