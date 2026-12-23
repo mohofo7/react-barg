@@ -448,6 +448,7 @@ const [snap, setSnap] = useState(0);
             head={['Prop', 'Type', '']}
             rows={[
               [c('backdropClassName'), c('string'), 'Class for the backdrop of a modal sheet.'],
+              [c('initialFocus'), c('RefObject<HTMLElement | null>'), 'Element to focus on open, visible at the opening snap point. Default: the sheet itself.'],
               ['…rest', c('HTMLAttributes<HTMLDivElement>'), 'Passed to the panel.'],
             ]}
           />

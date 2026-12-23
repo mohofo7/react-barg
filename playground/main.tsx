@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as Sheet from '../src';
 import type { SheetRootProps } from '../src';
@@ -35,6 +35,19 @@ function Controlled() {
   );
 }
 
+function InitialFocus() {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <Sheet.Root snapPoints={[0.5, 0.9]}>
+      <Sheet.Trigger>Initial focus</Sheet.Trigger>
+      <Sheet.Content className="panel" backdropClassName="backdrop" aria-label="Initial focus" initialFocus={input}>
+        <Sheet.Close>Close</Sheet.Close>
+        <input ref={input} aria-label="Search" />
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function App() {
   return (
     <main>
@@ -43,6 +56,7 @@ function App() {
       <Demo label="Not dismissible" snapPoints={[0.5]} dismissible={false} />
       <Demo label="Non-modal" snapPoints={[0.3, 0.8]} modal={false} />
       <Controlled />
+      <InitialFocus />
       {Array.from({ length: 40 }, (_, i) => (
         <p key={i}>Page content {i + 1}</p>
       ))}
