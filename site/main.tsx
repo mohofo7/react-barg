@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as Sheet from '../src';
 
@@ -240,6 +240,22 @@ function Sides() {
   );
 }
 
+function PageEffect({ page }: { page: RefObject<HTMLElement | null> }) {
+  return (
+    <Sheet.Root snapPoints={[0.5, 0.9]}>
+      <Sheet.Trigger className="btn">Open</Sheet.Trigger>
+      <Sheet.Content className="sheet" backdropClassName="backdrop" pageRef={page}>
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Watch the page</Sheet.Title>
+        <Sheet.Description>It moves back as the sheet opens, and follows your finger.</Sheet.Description>
+        <pre>{`.page[data-barg-page] {
+  scale: calc(1 - 0.05 * var(--barg-page-progress));
+}`}</pre>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function Progress() {
   return (
     <Sheet.Root snapPoints={[0.5, 0.9]}>
@@ -286,6 +302,7 @@ function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
 const c = (s: string) => <code>{s}</code>;
 
 function App() {
+  const page = useRef<HTMLElement>(null);
   return (
     <>
       <header className="top">
@@ -303,7 +320,7 @@ function App() {
         </div>
       </header>
 
-      <main className="wrap">
+      <main className="wrap page" ref={page}>
         <div className="hero">
           <h1>A bottom sheet that scrolls like the page.</h1>
           <p>
@@ -348,6 +365,9 @@ function App() {
             </DemoCard>
             <DemoCard title="Side and top" sheet={<Sides />}>
               The same sheet from another edge, with the <code>side</code> prop.
+            </DemoCard>
+            <DemoCard title="Page effect" sheet={<PageEffect page={page} />}>
+              Shrink the page behind the sheet with one line of CSS.
             </DemoCard>
             <DemoCard title="Progress variable" sheet={<Progress />}>
               Animate anything from <code>--barg-progress</code> with plain CSS.
@@ -472,6 +492,22 @@ const [snap, setSnap] = useState(0);
           />
           <p>The backdrop's opacity already follows {c('--barg-progress')}, so it fades as the sheet is dragged.</p>
 
+          <h3>Moving the page behind the sheet</h3>
+          <Code>{`
+<div ref={page} className="page">
+  <Sheet.Root>
+    <Sheet.Trigger>Open</Sheet.Trigger>
+    <Sheet.Content pageRef={page}>…</Sheet.Content>
+  </Sheet.Root>
+</div>
+
+.page[data-barg-page] { scale: calc(1 - 0.05 * var(--barg-page-progress)); }`}</Code>
+          <p>
+            The variable follows the sheet as it opens, closes and is dragged. Use it on the wrapper itself, as it is not
+            inherited. {c('data-barg-page')} is there only while the sheet is: keep it in the selector, because any scale, even
+            1, moves {c('position: fixed')} elements and non-modal sheets inside the wrapper.
+          </p>
+
           <h3>Next.js and server rendering</h3>
           <p>
             Every part is a client component ({c("'use client'")} is in the bundle), so a Server Component can render
@@ -560,6 +596,7 @@ const [snap, setSnap] = useState(0);
             head={['Prop', 'Type', '']}
             rows={[
               [c('backdropClassName'), c('string'), 'Class for the backdrop of a modal sheet.'],
+              [c('pageRef'), c('RefObject<HTMLElement | null>'), <>Element behind the sheet, given {c('--barg-page-progress')} (0 to 1) while the sheet is there.</>],
               [c('initialFocus'), c('RefObject<HTMLElement | null>'), 'Element to focus on open, visible at the opening snap point. Default: the sheet itself.'],
               ['…rest', c('HTMLAttributes<HTMLDivElement>'), 'Passed to the panel.'],
             ]}

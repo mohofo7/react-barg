@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import * as Sheet from '../src';
@@ -163,9 +163,24 @@ function Reasons() {
   );
 }
 
-function App() {
+function PageEffect({ label, pageRef, ...props }: SheetRootProps & { label: string; pageRef: RefObject<HTMLElement | null> }) {
+  const [mounted, setMounted] = useState(true);
+  if (!mounted) return null;
   return (
-    <main>
+    <Sheet.Root {...props}>
+      <Sheet.Trigger>{label}</Sheet.Trigger>
+      <Sheet.Content className="panel" backdropClassName="backdrop" aria-label={label} pageRef={pageRef}>
+        <Sheet.Close>Close</Sheet.Close>
+        <button onClick={() => setMounted(false)}>Unmount</button>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
+function App() {
+  const page = useRef<HTMLElement>(null);
+  return (
+    <main ref={page} id="page">
       <Demo label="Content height" />
       <Demo label="Snap points" snapPoints={[0.4, 0.9]} />
       <Demo label="Not dismissible" snapPoints={[0.5]} dismissible={false} />
@@ -187,6 +202,8 @@ function App() {
           <Demo label={`Side ${side} fixed`} side={side} snapPoints={[0.5, 0.8]} dismissible={false} />
         </span>
       ))}
+      <PageEffect label="Page effect" pageRef={page} snapPoints={[0.4, 0.8]} />
+      <PageEffect label="Page effect, not dismissible" pageRef={page} snapPoints={[0.5]} dismissible={false} />
       <SwitchSide />
       <Reasons />
       <Form label="Form" />

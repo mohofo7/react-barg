@@ -65,6 +65,7 @@ for anything else you want to animate.
 | `Sheet.Content` prop | Default | |
 | --- | --- | --- |
 | `initialFocus` | the sheet itself | Ref to the element that gets focus on open. Pick one visible at the opening snap point: the sheet does not scroll to it. |
+| `pageRef` | | Ref to an element behind the sheet that [moves along with it](#moving-the-page-behind-the-sheet). |
 | `backdropClassName` | | Class for the backdrop of a modal sheet. |
 
 `autoFocus` on an element inside the sheet has no effect; use `initialFocus`. Focusing a text field
@@ -142,6 +143,33 @@ stacked on closes. A controlled sheet can refuse to close, and slides back if it
 ```
 
 It is not called when you change `open` yourself.
+
+### Moving the page behind the sheet
+
+Pass `Sheet.Content` a ref to the page's wrapper, and style the wrapper with
+`--barg-page-progress`. It goes from 0 to 1 as the sheet opens, and follows a drag:
+
+```tsx
+const page = useRef<HTMLDivElement>(null);
+
+<div ref={page} className="page">
+  <Sheet.Root>
+    <Sheet.Trigger>Open</Sheet.Trigger>
+    <Sheet.Content pageRef={page}>…</Sheet.Content>
+  </Sheet.Root>
+</div>;
+```
+
+```css
+.page[data-barg-page] { scale: calc(1 - 0.05 * var(--barg-page-progress)); }
+```
+
+`data-barg-page` is on the wrapper only while the sheet is there. Keep it in the selector: any `scale`,
+even 1, moves `position: fixed` elements inside the wrapper, including non-modal sheets.
+
+The page scales around the middle of the screen: the sheet sets the wrapper's `transform-origin` while
+it is there. The variable is not inherited, so use it on the wrapper itself. Browsers without
+`CSS.registerProperty` (Safari before 16.4, Firefox before 128) follow a drag, but jump when it opens.
 
 ### On-screen keyboard
 
