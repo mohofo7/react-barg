@@ -240,6 +240,39 @@ function Sides() {
   );
 }
 
+function Steps() {
+  const [step, setStep] = useState(1);
+  return (
+    <Sheet.Root onOpenChange={(open) => open && setStep(1)}>
+      <Sheet.Trigger className="btn">Open</Sheet.Trigger>
+      <Sheet.Content className="sheet" backdropClassName="backdrop">
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Step {step} of 3</Sheet.Title>
+        <Sheet.Description>The sheet slides to the size of each step.</Sheet.Description>
+        <ul className="list">
+          {['Pickup', 'Delivery', 'Courier', 'Locker', 'Drone'].slice(0, [2, 5, 1][step - 1]).map((o) => (
+            <li key={o}>{o}</li>
+          ))}
+        </ul>
+        <div className="row">
+          {step > 1 && (
+            <button className="btn" onClick={() => setStep(step - 1)}>
+              Back
+            </button>
+          )}
+          {step < 3 ? (
+            <button className="btn primary" onClick={() => setStep(step + 1)}>
+              Next
+            </button>
+          ) : (
+            <Sheet.Close className="btn primary">Done</Sheet.Close>
+          )}
+        </div>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function PageEffect({ page }: { page: RefObject<HTMLElement | null> }) {
   return (
     <Sheet.Root snapPoints={[0.5, 0.9]}>
@@ -366,6 +399,9 @@ function App() {
             <DemoCard title="Side and top" sheet={<Sides />}>
               The same sheet from another edge, with the <code>side</code> prop.
             </DemoCard>
+            <DemoCard title="Steps" sheet={<Steps />}>
+              The sheet grows and shrinks smoothly as its content changes.
+            </DemoCard>
             <DemoCard title="Page effect" sheet={<PageEffect page={page} />}>
               Shrink the page behind the sheet with one line of CSS.
             </DemoCard>
@@ -409,7 +445,8 @@ export function Filters() {
             {c('snapPoints')} lists the heights the sheet rests at, smallest first. A number up to {c('1')} is a fraction
             of the viewport height; a larger number is pixels. So {c('[200, 0.9]')} rests at 200px and at 90% of the
             screen. The panel is as tall as the largest snap point, and its content scrolls inside it. Leave{' '}
-            {c('snapPoints')} out and the sheet sizes itself to its content, up to the full screen.
+            {c('snapPoints')} out and the sheet sizes itself to its content, up to the full screen, and slides to its new
+            size when the content changes.
           </p>
 
           <h3>Side and top sheets</h3>

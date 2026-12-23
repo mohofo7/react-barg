@@ -479,6 +479,49 @@ function Content({
       free = true;
       scrollTo(to);
     };
+    // Without snap points the sheet is as large as its content. When that changes, slide from the
+    // old size to the new one. Only a transform moves, on top of any slide that is still going.
+    const size = () => panelRef.current![latest.current.horizontal ? 'offsetWidth' : 'offsetHeight'];
+    let shown = size();
+    let area = viewport();
+    const onResize = () => {
+      const panel = panelRef.current!;
+      const { open, dismissible, horizontal, reverse } = latest.current;
+      const was = shown;
+      const by = (shown = size()) - was;
+      const rotated = area !== (area = viewport());
+      if (
+        !by ||
+        !open ||
+        // The room for the sheet changed, not its content.
+        rotated ||
+        markersRef.current[0] ||
+        // Dragged part of the way out: the visible edge stays where the finger has it.
+        (dismissible && offset() < Math.min(was, shown) - 1) ||
+        behavior() !== 'smooth' ||
+        !scroller.animate ||
+        // The app animates the size itself.
+        panel.getAnimations({ subtree: true }).some((a) => /height|width/.test((a as CSSTransition).transitionProperty))
+      )
+        return;
+      const slide = (from: number, to: number) =>
+        scroller.animate(
+          [from, to].map((d) => ({ transform: `translate${horizontal ? 'X' : 'Y'}(${reverse ? -d : d}px)` })),
+          { ...timing, composite: 'add' },
+        );
+      if (by > 0) slide(by, 0);
+      else {
+        // Keep the old size until the sheet has moved down, or there would be a gap at its edge.
+        observer!.unobserve(panel);
+        const min = `${was}px`;
+        panel.animate({ [horizontal ? 'minWidth' : 'minHeight']: [min, min] }, timing).onfinish = () => observer!.observe(panel);
+        slide(0, -by);
+      }
+      scrollTo(offsetOf());
+    };
+    const observer = window.ResizeObserver && new ResizeObserver(onResize);
+    observer?.observe(panelRef.current!);
+
     let lastY = 0;
     const onTouchStart = (e: TouchEvent) => {
       lastY = e.touches[0]!.clientY;
@@ -510,6 +553,7 @@ function Content({
     visual?.addEventListener('scroll', onKeyboard);
     return () => {
       clearTimeout(timer);
+      observer?.disconnect();
       page?.style.removeProperty(pageProgress);
       page?.style.removeProperty('transform-origin');
       page?.removeAttribute('data-barg-page');
