@@ -209,6 +209,18 @@ test('opening focuses the dialog itself, so nothing scrolls a button into view',
   expect(await dialog(page).evaluate((el) => el.contains(document.activeElement) && el !== document.activeElement)).toBe(true);
 });
 
+test('initialFocus picks the focused element without moving the sheet off its snap point', async ({ page }) => {
+  await openSheet(page, 'Initial focus');
+  await expect(page.getByRole('textbox', { name: 'Search' })).toBeFocused();
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - (await viewportHeight(page)) * 0.5)).toBeLessThan(2);
+  // Closing and opening again focuses it again.
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Initial focus', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Search' })).toBeFocused();
+});
+
 test('wide content does not make the sheet wider than the screen', async ({ page }) => {
   await openSheet(page, 'Snap points');
   const width = await panel(page).evaluate((el) => {
