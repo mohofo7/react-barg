@@ -177,6 +177,21 @@ function PageEffect({ label, pageRef, ...props }: SheetRootProps & { label: stri
   );
 }
 
+function Resizes({ side }: { side: SheetSide }) {
+  const [size, setSize] = useState(120);
+  const horizontal = side === 'left' || side === 'right';
+  return (
+    <Sheet.Root side={side}>
+      <Sheet.Trigger>Resizes, {side}</Sheet.Trigger>
+      <Sheet.Content className="panel" backdropClassName="backdrop" aria-label="Resizes">
+        <button onClick={() => setSize((s) => s + 120)}>More</button>
+        <button onClick={() => setSize((s) => s - 120)}>Less</button>
+        <div data-testid="filler" style={{ [horizontal ? 'width' : 'height']: size, background: '#cde' }} />
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function App() {
   const page = useRef<HTMLElement>(null);
   return (
@@ -204,6 +219,9 @@ function App() {
       ))}
       <PageEffect label="Page effect" pageRef={page} snapPoints={[0.4, 0.8]} />
       <PageEffect label="Page effect, not dismissible" pageRef={page} snapPoints={[0.5]} dismissible={false} />
+      {(['bottom', 'top', 'left', 'right'] as const).map((side) => (
+        <Resizes key={side} side={side} />
+      ))}
       <SwitchSide />
       <Reasons />
       <Form label="Form" />

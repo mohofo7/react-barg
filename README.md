@@ -9,7 +9,7 @@ A small, accessible, SSR-safe bottom sheet for React, that can also open from th
 **[Live demos and docs](https://react-barg.vercel.app/)**
 
 - **Native feel.** Dragging, flinging and momentum are the browser's own scrolling, like Google Search's sheet. No animation runs in JavaScript.
-- **Small.** About 3.5 kB brotlied, no dependencies.
+- **Small.** About 4 kB brotlied, no dependencies.
 - **Accessible.** Built on `<dialog>`: focus trap, inert page, Escape, labelled by its title, keyboard-operable handle.
 - **SSR-safe.** Works with Next.js App Router (parts are client components) and Pages Router, Remix and Vite.
 - **Unstyled.** Bring your own classes. `data-state` and `data-snap` attributes for styling.
@@ -143,6 +143,12 @@ stacked on closes. A controlled sheet can refuse to close, and slides back if it
 ```
 
 It is not called when you change `open` yourself.
+
+### Content that changes size
+
+Without `snapPoints`, a sheet is as large as its content. When the content grows or shrinks, for example
+from one step of a form to the next, the sheet slides to its new size. It changes at once if the
+user asked for reduced motion, or if your own CSS transitions the height or width.
 
 ### Moving the page behind the sheet
 
