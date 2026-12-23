@@ -4,12 +4,12 @@
 
 *Barg* (برگ) is Persian for *leaf*, and also a sheet of paper.
 
-A small, accessible, SSR-safe bottom sheet for React. Built on native scroll, with no animation libraries.
+A small, accessible, SSR-safe bottom sheet for React, that can also open from the top, left or right. Built on native scroll, with no animation libraries.
 
 **[Live demos and docs](https://react-barg.vercel.app/)**
 
 - **Native feel.** Dragging, flinging and momentum are the browser's own scrolling, like Google Search's sheet. No animation runs in JavaScript.
-- **Small.** About 2 kB brotlied, no dependencies.
+- **Small.** About 3 kB brotlied, no dependencies.
 - **Accessible.** Built on `<dialog>`: focus trap, inert page, Escape, labelled by its title, keyboard-operable handle.
 - **SSR-safe.** Works with Next.js App Router (parts are client components) and Pages Router, Remix and Vite.
 - **Unstyled.** Bring your own classes. `data-state` and `data-snap` attributes for styling.
@@ -48,7 +48,7 @@ for anything else you want to animate.
 | `Sheet.Root` | nothing | State and options. |
 | `Sheet.Trigger` | `<button>` | Opens the sheet. Has `aria-expanded`. |
 | `Sheet.Content` | `<dialog>` and the panel | Props go to the panel. `backdropClassName` styles the backdrop. |
-| `Sheet.Handle` | `<button>` | Click moves to the next snap point; arrow keys move up and down. |
+| `Sheet.Handle` | `<button>` | Click moves to the next snap point; arrow keys grow and shrink the sheet. |
 | `Sheet.Title` | `<h2>` | Becomes the sheet's accessible name. |
 | `Sheet.Description` | `<p>` | Becomes the sheet's accessible description. |
 | `Sheet.Close` | `<button>` | Closes the sheet. |
@@ -56,10 +56,11 @@ for anything else you want to animate.
 | `Sheet.Root` prop | Default | |
 | --- | --- | --- |
 | `open`, `defaultOpen`, `onOpenChange` | | Controlled or uncontrolled open state. |
-| `snapPoints` | content height | Heights the sheet rests at, smallest first. Up to `1` is a fraction of the viewport, above is pixels. |
+| `side` | `'bottom'` | The screen edge the sheet opens from: `'bottom'`, `'top'`, `'left'` or `'right'`. |
+| `snapPoints` | content size | Heights (widths for `left` and `right`) the sheet rests at, smallest first. Up to `1` is a fraction of the viewport, above is pixels. |
 | `activeSnap`, `defaultSnap`, `onSnapChange` | `0` | Controlled or uncontrolled index of the current snap point. |
 | `modal` | `true` | Traps focus, makes the page inert and shows the backdrop. |
-| `dismissible` | `true` | Whether dragging down, Escape and backdrop clicks close it. |
+| `dismissible` | `true` | Whether dragging it away, Escape and backdrop clicks close it. |
 
 A starting point for the CSS:
 
@@ -72,6 +73,27 @@ A starting point for the CSS:
 Styling hooks: `data-state="open" | "closed"` on the trigger, sheet, panel and backdrop,
 `data-snap` on the panel, and `data-barg-sheet`, `data-barg-panel`, `data-barg-backdrop`,
 `data-barg-handle` to target parts.
+
+### Side and top sheets
+
+```tsx
+<Sheet.Root side="right">
+  <Sheet.Trigger>Menu</Sheet.Trigger>
+  <Sheet.Content className="drawer" backdropClassName="backdrop">…</Sheet.Content>
+</Sheet.Root>;
+```
+
+```css
+.drawer { background: white; width: 320px; padding: 16px; }
+```
+
+- Swiping toward its edge closes the sheet, and all the other options work the same way.
+- Left and right sheets are as tall as the screen. Set a width in CSS, or use `snapPoints`.
+- `left` and `right` are physical sides, also on right-to-left pages.
+- Long content scrolls inside the panel, not in the same gesture as the sheet.
+- To center a top sheet that has a `max-width`, give it `width: 100%` and `margin: 0 auto`.
+- `side` can change while the sheet is open, for example a bottom sheet on phones and a right
+  sheet on wide screens. The content keeps its state.
 
 ### Next.js and server rendering
 
@@ -94,7 +116,8 @@ CSS scroll snap picks the resting point, and scrolling back to the bottom closes
 snap points there is no inner scroller: content taller than the top snap point scrolls on in the
 same gesture once the sheet is fully open, as on Google Search. Make a header `position: sticky`
 to keep it in view. A sheet that is not dismissible stops at its lowest snap point with the
-browser's own overscroll bounce.
+browser's own overscroll bounce. Side and top sheets use the same scroll container, turned to face
+their edge, and turn that bounce off.
 
 ## Development
 
