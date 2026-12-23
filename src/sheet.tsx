@@ -22,6 +22,12 @@ export type SnapPoint = number;
 /** The screen edge a sheet is attached to. */
 export type SheetSide = 'bottom' | 'top' | 'left' | 'right';
 
+/**
+ * What asked the sheet to open or close. `'close'` is `Sheet.Close` or a `<form method="dialog">`,
+ * `'escape'` includes the Android back gesture, and `'parent'` is the sheet this one is stacked on closing.
+ */
+export type SheetOpenChangeReason = 'trigger' | 'close' | 'drag' | 'escape' | 'backdrop' | 'parent';
+
 // Per side: the edge a closed sheet's scroll starts from, and the arrow keys that grow and shrink it.
 const sides = {
   bottom: ['top', 'ArrowUp', 'ArrowDown'],
@@ -32,7 +38,7 @@ const sides = {
 
 interface SheetContextValue {
   open: boolean;
-  setOpen: (open: boolean) => void;
+  setOpen: (open: boolean, reason: SheetOpenChangeReason) => void;
   side: SheetSide;
   snapPoints?: SnapPoint[];
   snap: number;
@@ -68,7 +74,8 @@ export interface SheetRootProps {
   open?: boolean;
   /** Initial open state when uncontrolled. */
   defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  /** Called when the user opens or closes the sheet, with what they used. */
+  onOpenChange?: (open: boolean, reason: SheetOpenChangeReason) => void;
   /** The screen edge the sheet opens from. Default `'bottom'`. */
   side?: SheetSide;
   /** Sizes the sheet rests at, smallest first. Leave out to size the sheet to its content. */
@@ -104,12 +111,12 @@ function Root({
   const [titleId, setTitleId] = useState<string>();
   const [descriptionId, setDescriptionId] = useState<string>();
   const open = openProp ?? uncontrolled;
-  const setOpen = (next: boolean) => {
+  const setOpen = (next: boolean, reason: SheetOpenChangeReason) => {
     if (next === open) return;
     if (openProp === undefined) setUncontrolled(next);
     // An uncontrolled sheet opens at its default snap point each time.
     if (next && activeSnap === undefined) setUncontrolledSnap(defaultSnap);
-    onOpenChange?.(next);
+    onOpenChange?.(next, reason);
   };
   const setSnap = (index: number) => {
     if (activeSnap === undefined) setUncontrolledSnap(index);
@@ -118,7 +125,7 @@ function Root({
   // A sheet inside another sheet's content closes along with it.
   const parentOpen = useContext(ParentOpenContext);
   useEffect(() => {
-    if (!parentOpen) setOpen(false);
+    if (!parentOpen) setOpen(false, 'parent');
   }, [parentOpen]);
   const value = {
     open,
@@ -221,6 +228,8 @@ function Content({
   const panelRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const closingRef = useRef<Animation | undefined>(undefined);
+  // Set when Chrome is about to close the dialog itself because of Escape.
+  const escapedRef = useRef(false);
   // Set while a move to another snap point is waiting for its frame.
   const frameRef = useRef(0);
   const markersRef = useRef<(HTMLDivElement | null)[]>([]);
@@ -357,7 +366,7 @@ function Content({
         if (closed) finishClose();
         else if (dismissible) scrollTo(0, behavior());
       } else if (closed) {
-        if (!asked) setOpen(false);
+        if (!asked) setOpen(false, 'drag');
         asked = true;
         // Rendered together with the app's answer: if that is to stay open, the sheet scrolls back.
         setAway((n) => n + 1);
@@ -474,8 +483,8 @@ function Content({
 
   if (!present) return null;
 
-  const dismiss = () => {
-    if (dismissible) setOpen(false);
+  const dismiss = (reason: SheetOpenChangeReason) => {
+    if (dismissible) setOpen(false, reason);
   };
   const state = open ? 'open' : 'closed';
   const top = snapPoints?.length ? toLength(Math.max(...snapPoints)) : undefined;
@@ -543,10 +552,11 @@ function Content({
         // Escape on a modal dialog: animate out instead of the instant native close.
         e.preventDefault();
         // If Chrome does not allow that, `onClose` comes next and asks.
-        if (e.cancelable) dismiss();
+        if (e.cancelable) dismiss('escape');
+        else escapedRef.current = true;
       }}
       onKeyDown={(e) => {
-        if (!modal && e.key === 'Escape' && !fromStacked(e.target, e.currentTarget)) dismiss();
+        if (!modal && e.key === 'Escape' && !fromStacked(e.target, e.currentTarget)) dismiss('escape');
       }}
       onClose={(e) => {
         // Chrome skips `cancel` on a second Escape with no click in between and closes the dialog itself.
@@ -554,7 +564,8 @@ function Content({
         // Show it again: the app may keep the sheet open, and if not it animates out.
         if (modal) e.currentTarget.showModal();
         else e.currentTarget.show();
-        if (dismissible || !modal) setOpen(false);
+        if (dismissible || !modal) setOpen(false, escapedRef.current ? 'escape' : 'close');
+        escapedRef.current = false;
       }}
     >
       {modal && (
@@ -576,7 +587,7 @@ function Content({
           ...layout,
         }}
         onClick={(e) => {
-          if (!panelRef.current!.contains(e.target as Node) && !fromStacked(e.target, dialogRef.current)) dismiss();
+          if (!panelRef.current!.contains(e.target as Node) && !fromStacked(e.target, dialogRef.current)) dismiss('backdrop');
         }}
       >
         <div
@@ -627,7 +638,7 @@ function Trigger({ onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement>)
       {...props}
       onClick={(e) => {
         onClick?.(e);
-        if (!e.defaultPrevented) setOpen(true);
+        if (!e.defaultPrevented) setOpen(true, 'trigger');
       }}
     />
   );
@@ -642,7 +653,7 @@ function Close({ onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
       {...props}
       onClick={(e) => {
         onClick?.(e);
-        if (!e.defaultPrevented) setOpen(false);
+        if (!e.defaultPrevented) setOpen(false, 'close');
       }}
     />
   );

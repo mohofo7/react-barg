@@ -40,11 +40,20 @@ function Controlled() {
 function Refuses({ label, ...props }: SheetRootProps & { label: string }) {
   const [open, setOpen] = useState(false);
   const [requests, setRequests] = useState(0);
+  const [reason, setReason] = useState('');
   return (
-    <Sheet.Root {...props} open={open} onOpenChange={(next) => (next ? setOpen(true) : setRequests((n) => n + 1))}>
+    <Sheet.Root
+      {...props}
+      open={open}
+      onOpenChange={(next, reason) => {
+        if (next) return setOpen(true);
+        setRequests((n) => n + 1);
+        setReason(reason);
+      }}
+    >
       <Sheet.Trigger>{label}</Sheet.Trigger>
       <Sheet.Content className="panel" backdropClassName="backdrop" aria-label={label}>
-        <output data-testid="requests">{requests}</output>
+        <output data-testid="requests">{requests}</output> <output data-testid="reason">{reason}</output>
         <button onClick={() => setOpen(false)}>Discard</button>
       </Sheet.Content>
     </Sheet.Root>
@@ -122,6 +131,38 @@ function Form({ label, ...props }: SheetRootProps & { label: string }) {
   );
 }
 
+function Reasons() {
+  const [open, setOpen] = useState(false);
+  const [reasons, setReasons] = useState<string[]>([]);
+  const [inner, setInner] = useState<string[]>([]);
+  return (
+    <>
+      <output data-testid="reasons">{reasons.join(' ')}</output> <output data-testid="inner-reasons">{inner.join(' ')}</output>
+      <Sheet.Root
+        open={open}
+        onOpenChange={(next, reason) => {
+          setOpen(next);
+          setReasons((r) => [...r, reason]);
+        }}
+      >
+        <Sheet.Trigger>Reasons</Sheet.Trigger>
+        <Sheet.Content className="panel" backdropClassName="backdrop" aria-label="Reasons">
+          <Sheet.Close>Done</Sheet.Close>
+          <form method="dialog">
+            <button>Submit</button>
+          </form>
+          <Sheet.Root onOpenChange={(_, reason) => setInner((r) => [...r, reason])}>
+            <Sheet.Trigger>Open inner</Sheet.Trigger>
+            <Sheet.Content className="panel" aria-label="Inner">
+              <button onClick={() => setOpen(false)}>Close outer</button>
+            </Sheet.Content>
+          </Sheet.Root>
+        </Sheet.Content>
+      </Sheet.Root>
+    </>
+  );
+}
+
 function App() {
   return (
     <main>
@@ -147,6 +188,7 @@ function App() {
         </span>
       ))}
       <SwitchSide />
+      <Reasons />
       <Form label="Form" />
       <Form label="Form with snap points" snapPoints={[0.4, 0.9]} />
       <Form label="Form on the right" side="right" />

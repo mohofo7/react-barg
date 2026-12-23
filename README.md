@@ -55,7 +55,7 @@ for anything else you want to animate.
 
 | `Sheet.Root` prop | Default | |
 | --- | --- | --- |
-| `open`, `defaultOpen`, `onOpenChange` | | Controlled or uncontrolled open state. |
+| `open`, `defaultOpen`, `onOpenChange` | | Controlled or uncontrolled open state. `onOpenChange(open, reason)` also says [what caused it](#keeping-the-sheet-open). |
 | `side` | `'bottom'` | The screen edge the sheet opens from: `'bottom'`, `'top'`, `'left'` or `'right'`. |
 | `snapPoints` | content size | Heights (widths for `left` and `right`) the sheet rests at, smallest first. Up to `1` is a fraction of the viewport, above is pixels. |
 | `activeSnap`, `defaultSnap`, `onSnapChange` | `0` | Controlled or uncontrolled index of the current snap point. |
@@ -124,6 +124,24 @@ panel, so render its `Sheet.Content` through a portal.
 - To center a top sheet that has a `max-width`, give it `width: 100%` and `margin: 0 auto`.
 - `side` can change while the sheet is open, for example a bottom sheet on phones and a right
   sheet on wide screens. The content keeps its state.
+
+### Keeping the sheet open
+
+`onOpenChange` gets a reason: `'trigger'`, `'close'` (`Sheet.Close`, or a `<form method="dialog">`),
+`'drag'`, `'escape'` (also Android's back gesture), `'backdrop'`, or `'parent'` when the sheet it is
+stacked on closes. A controlled sheet can refuse to close, and slides back if it was dragged away:
+
+```tsx
+<Sheet.Root
+  open={open}
+  onOpenChange={(next, reason) => {
+    if (!next && unsaved && reason !== 'close') setAskToDiscard(true);
+    else setOpen(next);
+  }}
+>
+```
+
+It is not called when you change `open` yourself.
 
 ### On-screen keyboard
 

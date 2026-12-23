@@ -422,6 +422,20 @@ const [snap, setSnap] = useState(0);
             Each pair can be controlled on its own. An uncontrolled sheet opens at {c('defaultSnap')} every time.
           </p>
 
+          <h3>Keeping the sheet open</h3>
+          <Code>{`
+<Sheet.Root
+  open={open}
+  onOpenChange={(next, reason) => {
+    if (!next && unsaved && reason !== 'close') setAskToDiscard(true);
+    else setOpen(next);
+  }}
+>`}</Code>
+          <p>
+            A controlled sheet can refuse to close, and slides back if it was dragged away. {c('reason')} says what the
+            user did, so you can ask only when it makes sense.
+          </p>
+
           <h3>Stacked sheets</h3>
           <Code>{`
 <Sheet.Root>
@@ -530,7 +544,7 @@ const [snap, setSnap] = useState(0);
             rows={[
               [c('open'), c('boolean'), '', 'Controlled open state.'],
               [c('defaultOpen'), c('boolean'), c('false'), 'Initial open state when uncontrolled.'],
-              [c('onOpenChange'), c('(open: boolean) => void'), '', 'Called when the sheet opens or closes.'],
+              [c('onOpenChange'), c('(open: boolean, reason: SheetOpenChangeReason) => void'), '', <>Called when the user opens or closes the sheet. {c('reason')} is {c("'trigger'")}, {c("'close'")}, {c("'drag'")}, {c("'escape'")}, {c("'backdrop'")} or {c("'parent'")}.</>],
               [c('side'), <>{c("'bottom' | 'top'")} {c("| 'left' | 'right'")}</>, c("'bottom'"), 'Screen edge the sheet opens from.'],
               [c('snapPoints'), c('number[]'), 'content size', 'Resting heights (widths for left and right), smallest first. ≤ 1 is a fraction of the viewport, > 1 is pixels.'],
               [c('defaultSnap'), c('number'), c('0'), 'Index the sheet opens at when uncontrolled.'],
@@ -552,7 +566,7 @@ const [snap, setSnap] = useState(0);
           />
 
           <h3>Types</h3>
-          <Code>{`import type { SheetRootProps, SheetContentProps, SheetSide, SnapPoint } from '@mohofo7/react-barg';`}</Code>
+          <Code>{`import type { SheetRootProps, SheetContentProps, SheetOpenChangeReason, SheetSide, SnapPoint } from '@mohofo7/react-barg';`}</Code>
         </section>
       </main>
 
