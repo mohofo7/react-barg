@@ -183,6 +183,38 @@ function StickyHeader() {
   );
 }
 
+function Stacked() {
+  const [city, setCity] = useState('Lisbon');
+  return (
+    <Sheet.Root snapPoints={[0.7]}>
+      <Sheet.Trigger className="btn">Open</Sheet.Trigger>
+      <Sheet.Content className="sheet" backdropClassName="backdrop">
+        <Sheet.Handle className="handle" />
+        <Sheet.Title>Trip</Sheet.Title>
+        <Sheet.Description>Going to {city}.</Sheet.Description>
+        <div className="row">
+          <Sheet.Root>
+            <Sheet.Trigger className="btn primary">Change city</Sheet.Trigger>
+            <Sheet.Content className="sheet" backdropClassName="backdrop">
+              <Sheet.Handle className="handle" />
+              <Sheet.Title>Choose a city</Sheet.Title>
+              <Sheet.Description>Escape, the backdrop or a drag closes only this sheet.</Sheet.Description>
+              <div className="row">
+                {['Lisbon', 'Kyoto', 'Oslo'].map((name) => (
+                  <Sheet.Close key={name} className="btn" onClick={() => setCity(name)}>
+                    {name}
+                  </Sheet.Close>
+                ))}
+              </div>
+            </Sheet.Content>
+          </Sheet.Root>
+          <Sheet.Close className="btn">Done</Sheet.Close>
+        </div>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function Progress() {
   return (
     <Sheet.Root snapPoints={[0.5, 0.9]}>
@@ -286,6 +318,9 @@ function App() {
             <DemoCard title="Form and focus" sheet={<FormSheet />}>
               Focus is trapped while open and returns to the trigger on close.
             </DemoCard>
+            <DemoCard title="Stacked" sheet={<Stacked />}>
+              Open one sheet from another. Each closes on its own.
+            </DemoCard>
             <DemoCard title="Progress variable" sheet={<Progress />}>
               Animate anything from <code>--barg-progress</code> with plain CSS.
             </DemoCard>
@@ -340,6 +375,23 @@ const [snap, setSnap] = useState(0);
 </Sheet.Root>`}</Code>
           <p>
             Each pair can be controlled on its own. An uncontrolled sheet opens at {c('defaultSnap')} every time.
+          </p>
+
+          <h3>Stacked sheets</h3>
+          <Code>{`
+<Sheet.Root>
+  <Sheet.Trigger>Filters</Sheet.Trigger>
+  <Sheet.Content>
+    <Sheet.Title>Filters</Sheet.Title>
+    <Sheet.Root>
+      <Sheet.Trigger>Choose a city</Sheet.Trigger>
+      <Sheet.Content>…</Sheet.Content>
+    </Sheet.Root>
+  </Sheet.Content>
+</Sheet.Root>`}</Code>
+          <p>
+            Put the second {c('Sheet.Root')} inside the first one's {c('Sheet.Content')}. Escape, the backdrop and dragging
+            act on the top sheet only. Closing the first sheet closes the sheets inside it too.
           </p>
 
           <h3>Styling</h3>

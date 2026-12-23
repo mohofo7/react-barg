@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import * as Sheet from '../src';
 import type { SheetRootProps } from '../src';
@@ -35,6 +36,29 @@ function Controlled() {
   );
 }
 
+function Stacked({ label, portal, inner, ...outer }: SheetRootProps & { label: string; portal?: boolean; inner?: SheetRootProps }) {
+  const [open, setOpen] = useState(false);
+  const second = (
+    <Sheet.Content className="panel" backdropClassName="backdrop">
+      <Sheet.Title>Second</Sheet.Title>
+      <Sheet.Close>Back</Sheet.Close>
+      <button onClick={() => setOpen(false)}>Close all</button>
+    </Sheet.Content>
+  );
+  return (
+    <Sheet.Root {...outer} open={open} onOpenChange={setOpen}>
+      <Sheet.Trigger>{label}</Sheet.Trigger>
+      <Sheet.Content className="panel" backdropClassName="backdrop">
+        <Sheet.Title>First</Sheet.Title>
+        <Sheet.Root {...inner}>
+          <Sheet.Trigger>Open second</Sheet.Trigger>
+          {portal ? createPortal(second, document.body) : second}
+        </Sheet.Root>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function App() {
   return (
     <main>
@@ -43,6 +67,10 @@ function App() {
       <Demo label="Not dismissible" snapPoints={[0.5]} dismissible={false} />
       <Demo label="Non-modal" snapPoints={[0.3, 0.8]} modal={false} />
       <Controlled />
+      <Stacked label="Stacked" inner={{ snapPoints: [0.3, 0.8] }} />
+      <Stacked label="Stacked in a portal" portal inner={{ snapPoints: [0.3] }} />
+      <Stacked label="Stacked non-modal" modal={false} snapPoints={[0.6]} inner={{ modal: false, snapPoints: [0.3] }} />
+      <Stacked label="Stacked modal on non-modal" modal={false} snapPoints={[0.6]} inner={{ snapPoints: [0.3] }} />
       {Array.from({ length: 40 }, (_, i) => (
         <p key={i}>Page content {i + 1}</p>
       ))}

@@ -9,7 +9,7 @@ A small, accessible, SSR-safe bottom sheet for React. Built on native scroll, wi
 **[Live demos and docs](https://react-barg.vercel.app/)**
 
 - **Native feel.** Dragging, flinging and momentum are the browser's own scrolling, like Google Search's sheet. No animation runs in JavaScript.
-- **Small.** About 2 kB brotlied, no dependencies.
+- **Small.** Under 3 kB brotlied, no dependencies.
 - **Accessible.** Built on `<dialog>`: focus trap, inert page, Escape, labelled by its title, keyboard-operable handle.
 - **SSR-safe.** Works with Next.js App Router (parts are client components) and Pages Router, Remix and Vite.
 - **Unstyled.** Bring your own classes. `data-state` and `data-snap` attributes for styling.
@@ -72,6 +72,28 @@ A starting point for the CSS:
 Styling hooks: `data-state="open" | "closed"` on the trigger, sheet, panel and backdrop,
 `data-snap` on the panel, and `data-barg-sheet`, `data-barg-panel`, `data-barg-backdrop`,
 `data-barg-handle` to target parts.
+
+### Stacked sheets
+
+To open one sheet from another, put the second `Sheet.Root` inside the first one's `Sheet.Content`:
+
+```tsx
+<Sheet.Root>
+  <Sheet.Trigger>Filters</Sheet.Trigger>
+  <Sheet.Content>
+    <Sheet.Title>Filters</Sheet.Title>
+    <Sheet.Root>
+      <Sheet.Trigger>Choose a city</Sheet.Trigger>
+      <Sheet.Content>…</Sheet.Content>
+    </Sheet.Root>
+  </Sheet.Content>
+</Sheet.Root>
+```
+
+Escape, the backdrop and dragging act on the top sheet only, and focus goes back to the button that
+opened it. Closing the first sheet closes the sheets inside it too, and calls their `onOpenChange`.
+A non-modal sheet inside a panel that has a CSS `transform` or `filter` is positioned against that
+panel, so render its `Sheet.Content` through a portal.
 
 ### Next.js and server rendering
 
