@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as Sheet from '../src';
 
@@ -132,13 +132,18 @@ function NonModal() {
 }
 
 function FormSheet() {
+  const search = useRef<HTMLInputElement>(null);
   return (
     <Sheet.Root snapPoints={[0.6, 0.95]}>
       <Sheet.Trigger className="btn">Open</Sheet.Trigger>
-      <Sheet.Content className="sheet" backdropClassName="backdrop">
+      <Sheet.Content className="sheet" backdropClassName="backdrop" initialFocus={search}>
         <Sheet.Handle className="handle" />
         <Sheet.Title>Filters</Sheet.Title>
         <Sheet.Description>Tab through the fields: focus stays inside the sheet until it closes.</Sheet.Description>
+        <label className="field">
+          Search
+          <input ref={search} type="search" placeholder="Pizza, sushi…" />
+        </label>
         <div className="chips">
           {['Open now', 'Free delivery', 'Top rated', 'Vegetarian'].map((c) => (
             <label key={c}>
@@ -149,10 +154,6 @@ function FormSheet() {
         <label className="field">
           Max price
           <input type="number" defaultValue={20} />
-        </label>
-        <label className="field">
-          Search
-          <input type="search" placeholder="Pizza, sushi…" />
         </label>
         <div className="row">
           <Sheet.Close className="btn primary">Show results</Sheet.Close>
@@ -316,7 +317,7 @@ function App() {
               Sits over the page like a map's place list. The page stays usable.
             </DemoCard>
             <DemoCard title="Form and focus" sheet={<FormSheet />}>
-              Focus is trapped while open and returns to the trigger on close.
+              Opens with the search field focused. Focus is trapped while open and returns to the trigger on close.
             </DemoCard>
             <DemoCard title="Stacked" sheet={<Stacked />}>
               Open one sheet from another. Each closes on its own.
@@ -500,6 +501,7 @@ const [snap, setSnap] = useState(0);
             head={['Prop', 'Type', '']}
             rows={[
               [c('backdropClassName'), c('string'), 'Class for the backdrop of a modal sheet.'],
+              [c('initialFocus'), c('RefObject<HTMLElement | null>'), 'Element to focus on open, visible at the opening snap point. Default: the sheet itself.'],
               ['…rest', c('HTMLAttributes<HTMLDivElement>'), 'Passed to the panel.'],
             ]}
           />

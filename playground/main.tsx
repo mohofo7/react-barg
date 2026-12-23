@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import * as Sheet from '../src';
@@ -59,6 +59,19 @@ function Stacked({ label, portal, inner, ...outer }: SheetRootProps & { label: s
   );
 }
 
+function InitialFocus() {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <Sheet.Root snapPoints={[0.5, 0.9]}>
+      <Sheet.Trigger>Initial focus</Sheet.Trigger>
+      <Sheet.Content className="panel" backdropClassName="backdrop" aria-label="Initial focus" initialFocus={input}>
+        <Sheet.Close>Close</Sheet.Close>
+        <input ref={input} aria-label="Search" />
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function App() {
   return (
     <main>
@@ -71,6 +84,7 @@ function App() {
       <Stacked label="Stacked in a portal" portal inner={{ snapPoints: [0.3] }} />
       <Stacked label="Stacked non-modal" modal={false} snapPoints={[0.6]} inner={{ modal: false, snapPoints: [0.3] }} />
       <Stacked label="Stacked modal on non-modal" modal={false} snapPoints={[0.6]} inner={{ snapPoints: [0.3] }} />
+      <InitialFocus />
       {Array.from({ length: 40 }, (_, i) => (
         <p key={i}>Page content {i + 1}</p>
       ))}

@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect';
 
@@ -158,6 +159,11 @@ const timing = { duration: 350, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
 export interface SheetContentProps extends HTMLAttributes<HTMLDivElement> {
   /** Class for the backdrop behind a modal sheet. Its opacity follows how far the sheet is open. */
   backdropClassName?: string;
+  /**
+   * Element to focus when the sheet opens. Pick one visible at the opening snap point: the sheet
+   * does not scroll to it. Leave out to focus the sheet itself.
+   */
+  initialFocus?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -170,6 +176,7 @@ export interface SheetContentProps extends HTMLAttributes<HTMLDivElement> {
  */
 function Content({
   backdropClassName,
+  initialFocus,
   style,
   children,
   'aria-label': ariaLabel,
@@ -224,6 +231,8 @@ function Content({
       // transform. Smooth-scrolling a scroller that has just appeared jumps on iOS, and it
       // can show the sheet at a stale height for a frame.
       scroller.scrollTop = target();
+      // Only now is the element at its resting place, so focusing it has nothing to reveal.
+      initialFocus?.current?.focus({ preventScroll: true });
       if (behavior() === 'smooth' && scroller.animate) {
         scroller.animate([{ transform: `translateY(${visibleHeight()}px)` }, { transform: 'none' }], timing);
         backdropRef.current?.animate([{ opacity: 0 }, {}], timing);

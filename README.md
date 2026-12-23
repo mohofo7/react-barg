@@ -9,7 +9,7 @@ A small, accessible, SSR-safe bottom sheet for React. Built on native scroll, wi
 **[Live demos and docs](https://react-barg.vercel.app/)**
 
 - **Native feel.** Dragging, flinging and momentum are the browser's own scrolling, like Google Search's sheet. No animation runs in JavaScript.
-- **Small.** Under 3 kB brotlied, no dependencies.
+- **Small.** About 3 kB brotlied, no dependencies.
 - **Accessible.** Built on `<dialog>`: focus trap, inert page, Escape, labelled by its title, keyboard-operable handle.
 - **SSR-safe.** Works with Next.js App Router (parts are client components) and Pages Router, Remix and Vite.
 - **Unstyled.** Bring your own classes. `data-state` and `data-snap` attributes for styling.
@@ -60,6 +60,14 @@ for anything else you want to animate.
 | `activeSnap`, `defaultSnap`, `onSnapChange` | `0` | Controlled or uncontrolled index of the current snap point. |
 | `modal` | `true` | Traps focus, makes the page inert and shows the backdrop. |
 | `dismissible` | `true` | Whether dragging down, Escape and backdrop clicks close it. |
+
+| `Sheet.Content` prop | Default | |
+| --- | --- | --- |
+| `initialFocus` | the sheet itself | Ref to the element that gets focus on open. Pick one visible at the opening snap point: the sheet does not scroll to it. |
+| `backdropClassName` | | Class for the backdrop of a modal sheet. |
+
+`autoFocus` on an element inside the sheet has no effect; use `initialFocus`. Focusing a text field
+can open the on-screen keyboard on phones.
 
 A starting point for the CSS:
 
