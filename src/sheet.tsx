@@ -26,7 +26,7 @@ export type SheetSide = 'bottom' | 'top' | 'left' | 'right';
  * What asked the sheet to open or close. `'close'` is `Sheet.Close` or a `<form method="dialog">`,
  * `'escape'` includes the Android back gesture, and `'parent'` is the sheet this one is stacked on closing.
  */
-export type SheetOpenChangeReason = 'trigger' | 'close' | 'drag' | 'escape' | 'backdrop' | 'parent';
+export type SheetOpenChangeReason = 'trigger' | 'swipe' | 'close' | 'drag' | 'escape' | 'backdrop' | 'parent';
 
 // Per side: the edge a closed sheet's scroll starts from, and the arrow keys that grow and shrink it.
 const sides = {
@@ -729,6 +729,49 @@ function Trigger({ onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement>)
   );
 }
 
+/**
+ * An invisible strip along the sheet's screen edge: a swipe from it into the screen opens the sheet.
+ * It takes taps from what is under it, so keep it thin. Set `width` or `height` to change that.
+ */
+function SwipeArea({ style, onPointerDown, onPointerMove, ...props }: HTMLAttributes<HTMLDivElement>) {
+  const { side, setOpen } = useSheetContext('SwipeArea');
+  const start = useRef<[number, number] | null>(null);
+  const horizontal = side === 'left' || side === 'right';
+  return (
+    <div
+      aria-hidden
+      data-barg-swipe-area=""
+      {...props}
+      style={{
+        position: 'fixed',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        [sides[side][0]]: 'auto',
+        [horizontal ? 'width' : 'height']: 20,
+        // The browser keeps scrolling along the edge; swipes away from it come here.
+        touchAction: horizontal ? 'pan-y' : 'pan-x',
+        ...style,
+      }}
+      onPointerDown={(e) => {
+        onPointerDown?.(e);
+        start.current = e.pointerType === 'mouse' ? null : [e.clientX, e.clientY];
+      }}
+      onPointerMove={(e) => {
+        onPointerMove?.(e);
+        if (!start.current || !e.buttons) return;
+        const x = e.clientX - start.current[0];
+        const y = e.clientY - start.current[1];
+        const inward = (horizontal ? x : y) * (side === 'left' || side === 'top' ? 1 : -1);
+        if (inward < 24 || inward < Math.abs(horizontal ? y : x)) return;
+        start.current = null;
+        setOpen(true, 'swipe');
+      }}
+    />
+  );
+}
+
 /** Closes the sheet. A `<button>` that takes all button props. */
 function Close({ onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   const { setOpen } = useSheetContext('Close');
@@ -799,4 +842,4 @@ function Handle({ onClick, onKeyDown, ...props }: ButtonHTMLAttributes<HTMLButto
   );
 }
 
-export { Root, Trigger, Content, Handle, Title, Description, Close };
+export { Root, Trigger, SwipeArea, Content, Handle, Title, Description, Close };

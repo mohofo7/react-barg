@@ -192,6 +192,22 @@ function Resizes({ side }: { side: SheetSide }) {
   );
 }
 
+/** Its area covers an edge of the page, so it is only there with `?swipe=<side>` in the address. */
+function Swipe({ side }: { side: SheetSide }) {
+  const [reason, setReason] = useState('');
+  return (
+    <Sheet.Root side={side} onOpenChange={(_, reason) => setReason(reason)}>
+      <Sheet.SwipeArea />
+      <output data-testid="swipe-reason">{reason}</output>
+      <Sheet.Content className="panel" backdropClassName="backdrop" aria-label="Swiped">
+        <Sheet.Close>Close</Sheet.Close>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
+const swipeSide = new URLSearchParams(location.search).get('swipe') as SheetSide | null;
+
 function App() {
   const page = useRef<HTMLElement>(null);
   return (
@@ -222,6 +238,7 @@ function App() {
       {(['bottom', 'top', 'left', 'right'] as const).map((side) => (
         <Resizes key={side} side={side} />
       ))}
+      {swipeSide && <Swipe side={swipeSide} />}
       <SwitchSide />
       <Reasons />
       <Form label="Form" />

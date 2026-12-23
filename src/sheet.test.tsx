@@ -36,6 +36,7 @@ test('server-renders every part', () => {
   const html = renderToString(
     <Sheet.Root defaultOpen snapPoints={[0.5, 1]}>
       <Sheet.Trigger>Open</Sheet.Trigger>
+      <Sheet.SwipeArea />
       <Sheet.Content>
         <Sheet.Handle />
         <Sheet.Title>Menu</Sheet.Title>
@@ -45,6 +46,7 @@ test('server-renders every part', () => {
     </Sheet.Root>,
   );
   expect(html).toContain('aria-expanded="true"');
+  expect(html).toContain('data-barg-swipe-area');
   expect(html).toContain('data-snap="0"');
   expect(html).toMatch(/<h2 id="[^"]+">Menu<\/h2>/);
   expect(html).toContain('aria-label="Resize sheet"');

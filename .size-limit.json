@@ -1,4 +1,4 @@
 [
-  { "name": "ESM", "path": "dist/index.js", "limit": "4.3 kB" },
-  { "name": "CJS", "path": "dist/index.cjs", "limit": "4.5 kB" }
+  { "name": "ESM", "path": "dist/index.js", "limit": "4.6 kB" },
+  { "name": "CJS", "path": "dist/index.cjs", "limit": "4.9 kB" }
 ]

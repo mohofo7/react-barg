@@ -47,6 +47,7 @@ for anything else you want to animate.
 | --- | --- | --- |
 | `Sheet.Root` | nothing | State and options. |
 | `Sheet.Trigger` | `<button>` | Opens the sheet. Has `aria-expanded`. |
+| `Sheet.SwipeArea` | `<div>` | Optional. [Swiping from the screen edge](#swiping-from-the-screen-edge) opens the sheet. |
 | `Sheet.Content` | `<dialog>` and the panel | Props go to the panel. `backdropClassName` styles the backdrop. |
 | `Sheet.Handle` | `<button>` | Click moves to the next snap point; arrow keys grow and shrink the sheet. |
 | `Sheet.Title` | `<h2>` | Becomes the sheet's accessible name. |
@@ -128,7 +129,7 @@ panel, so render its `Sheet.Content` through a portal.
 
 ### Keeping the sheet open
 
-`onOpenChange` gets a reason: `'trigger'`, `'close'` (`Sheet.Close`, or a `<form method="dialog">`),
+`onOpenChange` gets a reason: `'trigger'`, `'swipe'` (`Sheet.SwipeArea`), `'close'` (`Sheet.Close`, or a `<form method="dialog">`),
 `'drag'`, `'escape'` (also Android's back gesture), `'backdrop'`, or `'parent'` when the sheet it is
 stacked on closes. A controlled sheet can refuse to close, and slides back if it was dragged away:
 
@@ -189,6 +190,26 @@ to the next snap point that does. To keep buttons in view too, make them sticky:
 
 Give fields a font size of at least 16px. iOS zooms the page in for smaller ones, and the sheet does
 not adjust while the page is zoomed.
+
+### Swiping from the screen edge
+
+```tsx
+<Sheet.Root side="left">
+  <Sheet.SwipeArea />
+  <Sheet.Content>…</Sheet.Content>
+</Sheet.Root>
+```
+
+`Sheet.SwipeArea` is an invisible strip along the sheet's edge, 20px thick. Swiping from it into the
+screen, by touch or pen, opens the sheet. The sheet slides in on its own once the swipe has gone 24px,
+rather than under the finger. Always offer a button too: the strip does nothing for a mouse, a
+keyboard or a screen reader.
+
+- **It can clash with the system.** In Safari on iPhone, swiping from the left edge goes back and from the
+  right edge goes forward, and a page cannot turn that off. A wider strip, such as `style={{ width: 40 }}`,
+  also catches swipes that start further in. The bottom edge of the screen is the system's too, and Android's
+  gesture navigation uses both sides.
+- The strip takes taps from what is under it.
 
 ### Next.js and server rendering
 

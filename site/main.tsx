@@ -221,6 +221,7 @@ function Sides() {
     <div className="row">
       {(['left', 'right', 'top'] as const).map((side) => (
         <Sheet.Root key={side} side={side}>
+          {side === 'right' && <Sheet.SwipeArea />}
           <Sheet.Trigger className="btn">{side[0]!.toUpperCase() + side.slice(1)}</Sheet.Trigger>
           <Sheet.Content className={`sheet from-${side}`} backdropClassName="backdrop">
             <Sheet.Title>Menu</Sheet.Title>
@@ -397,7 +398,8 @@ function App() {
               Open one sheet from another. Each closes on its own.
             </DemoCard>
             <DemoCard title="Side and top" sheet={<Sides />}>
-              The same sheet from another edge, with the <code>side</code> prop.
+              The same sheet from another edge, with the <code>side</code> prop. On a phone, a swipe from the right edge
+              opens that one too.
             </DemoCard>
             <DemoCard title="Steps" sheet={<Steps />}>
               The sheet grows and shrinks smoothly as its content changes.
@@ -456,6 +458,19 @@ export function Filters() {
             as the screen: set a width in CSS, or use {c('snapPoints')}, which are widths there. Long content scrolls
             inside the panel. {c('side')} can change while the sheet is open, so one sheet can open from the bottom on
             phones and from the right on wide screens.
+          </p>
+
+          <h3>Swiping from the screen edge</h3>
+          <Code>{`
+<Sheet.Root side="left">
+  <Sheet.SwipeArea />
+  <Sheet.Content>…</Sheet.Content>
+</Sheet.Root>`}</Code>
+          <p>
+            {c('Sheet.SwipeArea')} is an invisible strip along the sheet's edge, 20px thick. Offer a button too, as the
+            strip only works for touch and pen. It can clash with the system: Safari on iPhone uses swipes from the left
+            and right edges to go back and forward. A wider strip, such as {c('style={{ width: 40 }}')}, also catches swipes
+            that start further in.
           </p>
 
           <h3>On-screen keyboard</h3>
@@ -592,6 +607,7 @@ const [snap, setSnap] = useState(0);
             rows={[
               [c('Sheet.Root'), 'nothing', 'Holds state and options.'],
               [c('Sheet.Trigger'), c('<button>'), <>Opens the sheet. Sets {c('aria-expanded')}.</>],
+              [c('Sheet.SwipeArea'), c('<div>'), 'Optional strip along the screen edge: swiping from it opens the sheet.'],
               [
                 c('Sheet.Content'),
                 <>{c('<dialog>')} and the panel</>,
@@ -617,7 +633,7 @@ const [snap, setSnap] = useState(0);
             rows={[
               [c('open'), c('boolean'), '', 'Controlled open state.'],
               [c('defaultOpen'), c('boolean'), c('false'), 'Initial open state when uncontrolled.'],
-              [c('onOpenChange'), c('(open: boolean, reason: SheetOpenChangeReason) => void'), '', <>Called when the user opens or closes the sheet. {c('reason')} is {c("'trigger'")}, {c("'close'")}, {c("'drag'")}, {c("'escape'")}, {c("'backdrop'")} or {c("'parent'")}.</>],
+              [c('onOpenChange'), c('(open: boolean, reason: SheetOpenChangeReason) => void'), '', <>Called when the user opens or closes the sheet. {c('reason')} is {c("'trigger'")}, {c("'swipe'")}, {c("'close'")}, {c("'drag'")}, {c("'escape'")}, {c("'backdrop'")} or {c("'parent'")}.</>],
               [c('side'), <>{c("'bottom' | 'top'")} {c("| 'left' | 'right'")}</>, c("'bottom'"), 'Screen edge the sheet opens from.'],
               [c('snapPoints'), c('number[]'), 'content size', 'Resting heights (widths for left and right), smallest first. ≤ 1 is a fraction of the viewport, > 1 is pixels.'],
               [c('defaultSnap'), c('number'), c('0'), 'Index the sheet opens at when uncontrolled.'],
