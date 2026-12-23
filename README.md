@@ -82,6 +82,28 @@ Styling hooks: `data-state="open" | "closed"` on the trigger, sheet, panel and b
 `data-snap` on the panel, and `data-barg-sheet`, `data-barg-panel`, `data-barg-backdrop`,
 `data-barg-handle` to target parts.
 
+### Stacked sheets
+
+To open one sheet from another, put the second `Sheet.Root` inside the first one's `Sheet.Content`:
+
+```tsx
+<Sheet.Root>
+  <Sheet.Trigger>Filters</Sheet.Trigger>
+  <Sheet.Content>
+    <Sheet.Title>Filters</Sheet.Title>
+    <Sheet.Root>
+      <Sheet.Trigger>Choose a city</Sheet.Trigger>
+      <Sheet.Content>…</Sheet.Content>
+    </Sheet.Root>
+  </Sheet.Content>
+</Sheet.Root>
+```
+
+Escape, the backdrop and dragging act on the top sheet only, and focus goes back to the button that
+opened it. Closing the first sheet closes the sheets inside it too, and calls their `onOpenChange`.
+A non-modal sheet inside a panel that has a CSS `transform` or `filter` is positioned against that
+panel, so render its `Sheet.Content` through a portal.
+
 ### Side and top sheets
 
 ```tsx

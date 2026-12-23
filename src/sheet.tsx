@@ -54,6 +54,9 @@ const useId: () => string =
 
 const SheetContext = createContext<SheetContextValue | null>(null);
 
+/** Whether the sheet this one is stacked on is open. */
+const ParentOpenContext = createContext(true);
+
 function useSheetContext(part: string): SheetContextValue {
   const ctx = useContext(SheetContext);
   if (!ctx) throw new Error(`<Sheet.${part}> must be inside <Sheet.Root>`);
@@ -112,6 +115,11 @@ function Root({
     if (activeSnap === undefined) setUncontrolledSnap(index);
     onSnapChange?.(index);
   };
+  // A sheet inside another sheet's content closes along with it.
+  const parentOpen = useContext(ParentOpenContext);
+  useEffect(() => {
+    if (!parentOpen) setOpen(false);
+  }, [parentOpen]);
   const value = {
     open,
     setOpen,
@@ -132,6 +140,10 @@ function Root({
     </SheetContext.Provider>
   );
 }
+
+// Events reach a sheet from the sheets stacked on it: through the DOM, or through React from a portal.
+const fromStacked = (target: EventTarget, dialog: Element | null) =>
+  ((target as Element).closest('dialog') ?? dialog) !== dialog;
 
 const toLength = (s: SnapPoint) => (s <= 1 ? `${s * 100}%` : `${s}px`);
 
@@ -207,6 +219,7 @@ function Content({
   const scrollerRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const closingRef = useRef<Animation | undefined>(undefined);
   // Set while a move to another snap point is waiting for its frame.
   const frameRef = useRef(0);
@@ -263,6 +276,7 @@ function Content({
       // Focus the dialog itself, not its first button: on iOS, focusing a button that is still
       // below the screen scrolls the sheet to reveal it, so it opens at the wrong height.
       dialog.autofocus = true;
+      returnFocusRef.current = document.activeElement as HTMLElement | null;
       if (modal) dialog.showModal();
       else dialog.show();
       if (document.activeElement !== dialog) dialog.focus({ preventScroll: true });
@@ -315,6 +329,12 @@ function Content({
     dialogRef.current?.close();
     setPresent(false);
   };
+
+  // The browser gives focus back on close, except when a sheet stacked on this one is still
+  // sliding out: the page is inert until that one is gone too.
+  useEffect(() => {
+    if (!present && modal && document.activeElement === document.body) returnFocusRef.current?.focus({ preventScroll: true });
+  }, [present]);
 
   // Track scrolling: update the progress variable and react when the scroll settles.
   useEffect(() => {
@@ -373,6 +393,7 @@ function Content({
       lastY = e.touches[0]!.clientY;
     };
     const onTouchMove = (e: TouchEvent) => {
+      if (fromStacked(e.target!, dialog)) return;
       const y = e.touches[0]!.clientY;
       const up = y < lastY;
       lastY = y;
@@ -454,7 +475,7 @@ function Content({
         ...style,
       }}
     >
-      {children}
+      <ParentOpenContext.Provider value={open}>{children}</ParentOpenContext.Provider>
     </div>
   );
 
@@ -469,12 +490,20 @@ function Content({
       data-state={state}
       style={{ ...dialogStyle, ['--barg-progress' as string]: dismissible ? 0 : 1, pointerEvents: modal ? undefined : 'none' }}
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
         // Escape on a modal dialog: animate out instead of the instant native close.
         e.preventDefault();
         dismiss();
       }}
       onKeyDown={(e) => {
-        if (!modal && e.key === 'Escape') dismiss();
+        if (!modal && e.key === 'Escape' && !fromStacked(e.target, e.currentTarget)) dismiss();
+      }}
+      onClose={(e) => {
+        // Chrome skips `cancel` on a second Escape with no click in between and closes the dialog itself.
+        if (e.target !== e.currentTarget || !open) return;
+        if (modal && !dismissible) return e.currentTarget.showModal();
+        setPresent(false);
+        setOpen(false);
       }}
     >
       {modal && (
@@ -496,7 +525,7 @@ function Content({
           ...layout,
         }}
         onClick={(e) => {
-          if (!panelRef.current!.contains(e.target as Node)) dismiss();
+          if (!panelRef.current!.contains(e.target as Node) && !fromStacked(e.target, dialogRef.current)) dismiss();
         }}
       >
         <div

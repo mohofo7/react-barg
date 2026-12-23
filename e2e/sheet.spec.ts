@@ -233,6 +233,18 @@ test('wide content does not make the sheet wider than the screen', async ({ page
   expect(width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
 });
 
+test('a sheet that is not dismissible stays open when Escape is pressed repeatedly', async ({ page }) => {
+  await openSheet(page, 'Side top fixed');
+  await settled(page);
+  await page.getByRole('button', { name: 'Resize sheet' }).click();
+  await settled(page);
+  const before = await panel(page).boundingBox();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Escape');
+  await page.waitForTimeout(100);
+  await expect(dialog(page)).toBeVisible();
+  expect(await panel(page).boundingBox()).toEqual(before);
+});
+
 test('a scroll that ends just as the handle is pressed does not undo the press', async ({ page }) => {
   await openSheet(page, 'Snap points');
   await settled(page);

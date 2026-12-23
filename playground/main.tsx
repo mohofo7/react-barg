@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import * as Sheet from '../src';
 import type { SheetRootProps, SheetSide } from '../src';
@@ -30,6 +31,29 @@ function Controlled() {
       <button onClick={() => setOpen(true)}>Controlled</button>
       <Sheet.Content className="panel" backdropClassName="backdrop" aria-label="Controlled">
         <button onClick={() => setSnap(2)}>Expand</button>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
+function Stacked({ label, portal, inner, ...outer }: SheetRootProps & { label: string; portal?: boolean; inner?: SheetRootProps }) {
+  const [open, setOpen] = useState(false);
+  const second = (
+    <Sheet.Content className="panel" backdropClassName="backdrop">
+      <Sheet.Title>Second</Sheet.Title>
+      <Sheet.Close>Back</Sheet.Close>
+      <button onClick={() => setOpen(false)}>Close all</button>
+    </Sheet.Content>
+  );
+  return (
+    <Sheet.Root {...outer} open={open} onOpenChange={setOpen}>
+      <Sheet.Trigger>{label}</Sheet.Trigger>
+      <Sheet.Content className="panel" backdropClassName="backdrop">
+        <Sheet.Title>First</Sheet.Title>
+        <Sheet.Root {...inner}>
+          <Sheet.Trigger>Open second</Sheet.Trigger>
+          {portal ? createPortal(second, document.body) : second}
+        </Sheet.Root>
       </Sheet.Content>
     </Sheet.Root>
   );
@@ -73,6 +97,12 @@ function App() {
       <Demo label="Not dismissible" snapPoints={[0.5]} dismissible={false} />
       <Demo label="Non-modal" snapPoints={[0.3, 0.8]} modal={false} />
       <Controlled />
+      <Stacked label="Stacked" inner={{ snapPoints: [0.3, 0.8] }} />
+      <Stacked label="Stacked in a portal" portal inner={{ snapPoints: [0.3] }} />
+      <Stacked label="Stacked non-modal" modal={false} snapPoints={[0.6]} inner={{ modal: false, snapPoints: [0.3] }} />
+      <Stacked label="Stacked on a side sheet" side="right" snapPoints={[0.8]} inner={{ snapPoints: [0.3, 0.8] }} />
+      <Stacked label="Stacked side sheets" side="left" snapPoints={[0.8]} inner={{ side: 'right', snapPoints: [0.6] }} />
+      <Stacked label="Stacked modal on non-modal" modal={false} snapPoints={[0.6]} inner={{ snapPoints: [0.3] }} />
       {(['top', 'left', 'right'] as const).map((side) => (
         <span key={side}>
           <Demo label={`Side ${side}`} side={side} />
