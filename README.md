@@ -62,6 +62,14 @@ for anything else you want to animate.
 | `modal` | `true` | Traps focus, makes the page inert and shows the backdrop. |
 | `dismissible` | `true` | Whether dragging it away, Escape and backdrop clicks close it. |
 
+| `Sheet.Content` prop | Default | |
+| --- | --- | --- |
+| `initialFocus` | the sheet itself | Ref to the element that gets focus on open. Pick one visible at the opening snap point: the sheet does not scroll to it. |
+| `backdropClassName` | | Class for the backdrop of a modal sheet. |
+
+`autoFocus` on an element inside the sheet has no effect; use `initialFocus`. Focusing a text field
+can open the on-screen keyboard on phones.
+
 A starting point for the CSS:
 
 ```css

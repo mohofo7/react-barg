@@ -9,6 +9,7 @@ import {
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { useIsomorphicLayoutEffect } from './use-isomorphic-layout-effect';
 
@@ -170,6 +171,11 @@ const timing = { duration: 350, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
 export interface SheetContentProps extends HTMLAttributes<HTMLDivElement> {
   /** Class for the backdrop behind a modal sheet. Its opacity follows how far the sheet is open. */
   backdropClassName?: string;
+  /**
+   * Element to focus when the sheet opens. Pick one visible at the opening snap point: the sheet
+   * does not scroll to it. Leave out to focus the sheet itself.
+   */
+  initialFocus?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -184,6 +190,7 @@ export interface SheetContentProps extends HTMLAttributes<HTMLDivElement> {
  */
 function Content({
   backdropClassName,
+  initialFocus,
   style,
   children,
   'aria-label': ariaLabel,
@@ -201,6 +208,8 @@ function Content({
   const backdropRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef<Animation | undefined>(undefined);
+  // Set while a move to another snap point is waiting for its frame.
+  const frameRef = useRef(0);
   const markersRef = useRef<(HTMLDivElement | null)[]>([]);
   const [present, setPresent] = useState(open);
   // Read the latest values in DOM listeners without re-subscribing.
@@ -218,7 +227,7 @@ function Content({
     const value = scrollerRef.current![horizontal ? 'scrollLeft' : 'scrollTop'];
     return reverse ? -value : value;
   };
-  const scrollTo = (to: number, behavior: ScrollBehavior) => {
+  const scrollTo = (to: number, behavior?: ScrollBehavior) => {
     const { horizontal, reverse } = latest.current;
     scrollerRef.current!.scrollTo({ [horizontal ? 'left' : 'top']: reverse ? -to : to, behavior });
   };
@@ -240,7 +249,7 @@ function Content({
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (horizontal) panelRef.current!.dir ||= getComputedStyle(dialog).direction;
-    if (open && dialog.open) scrollTo(target(), 'instant');
+    if (open && dialog.open) scrollTo(target());
   }, [present, side]);
 
   // Open, or move to a new snap point: show the dialog if needed, then scroll to the snap point.
@@ -260,7 +269,9 @@ function Content({
       // Jump straight to the snap point, then slide the scroller up from below with a
       // transform. Smooth-scrolling a scroller that has just appeared jumps on iOS, and it
       // can show the sheet at a stale height for a frame.
-      scrollTo(target(), 'instant');
+      scrollTo(target());
+      // Only now is the element at its resting place, so focusing it has nothing to reveal.
+      initialFocus?.current?.focus({ preventScroll: true });
       if (behavior() === 'smooth' && scroller.animate) {
         scroller.animate([{ transform: offScreen() }, { transform: 'none' }], timing);
         backdropRef.current?.animate([{ opacity: 0 }, {}], timing);
@@ -269,8 +280,14 @@ function Content({
     }
     const to = target();
     if (Math.abs(offset() - to) <= 1) return;
-    const frame = requestAnimationFrame(() => scrollTo(to, behavior()));
-    return () => cancelAnimationFrame(frame);
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0;
+      scrollTo(to, behavior());
+    });
+    return () => {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+    };
   }, [open, present, snap]);
 
   // Close: scroll down to the closed position; the settle handler then closes the dialog.
@@ -318,9 +335,10 @@ function Content({
       } else if (closed) {
         setOpen(false);
       } else {
-        // Report the snap point the user dragged to.
+        // Report the snap point the user dragged to. If a move is about to start, this is the end
+        // of the scroll before it: reporting it would cancel the move.
         const index = markersRef.current.findIndex((m) => m && Math.abs(offsetOf(m) - offset()) <= 1);
-        if (index >= 0 && index !== snap) setSnap(index);
+        if (index >= 0 && index !== snap && !frameRef.current) setSnap(index);
       }
     };
     // Scroll offset where the sheet is fully open; past it, the user is scrolling the content.

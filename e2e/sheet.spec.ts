@@ -209,6 +209,18 @@ test('opening focuses the dialog itself, so nothing scrolls a button into view',
   expect(await dialog(page).evaluate((el) => el.contains(document.activeElement) && el !== document.activeElement)).toBe(true);
 });
 
+test('initialFocus picks the focused element without moving the sheet off its snap point', async ({ page }) => {
+  await openSheet(page, 'Initial focus');
+  await expect(page.getByRole('textbox', { name: 'Search' })).toBeFocused();
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - (await viewportHeight(page)) * 0.5)).toBeLessThan(2);
+  // Closing and opening again focuses it again.
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Initial focus', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Search' })).toBeFocused();
+});
+
 test('wide content does not make the sheet wider than the screen', async ({ page }) => {
   await openSheet(page, 'Snap points');
   const width = await panel(page).evaluate((el) => {
@@ -219,4 +231,26 @@ test('wide content does not make the sheet wider than the screen', async ({ page
     return el.getBoundingClientRect().width;
   });
   expect(width).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+});
+
+test('a scroll that ends just as the handle is pressed does not undo the press', async ({ page }) => {
+  await openSheet(page, 'Snap points');
+  await settled(page);
+  const handle = page.getByRole('button', { name: 'Resize sheet' });
+  await handle.press('ArrowUp');
+  await settled(page);
+  // The previous scroll's end can arrive after the press but before the next scroll starts.
+  // Hold back the next frame, as a busy page would, to land in that gap every time.
+  await handle.evaluate(async (el) => {
+    const { requestAnimationFrame } = window;
+    window.requestAnimationFrame = (run) => window.setTimeout(run, 100, 0);
+    window.cancelAnimationFrame = clearTimeout;
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await new Promise((done) => setTimeout(done, 20));
+    el.closest('dialog')!.querySelector(':scope > div:not([data-barg-backdrop])')!.dispatchEvent(new Event('scrollend'));
+    window.requestAnimationFrame = requestAnimationFrame;
+    await new Promise((done) => setTimeout(done, 200));
+  });
+  await settled(page);
+  expect(Math.abs(await panelTop(page) - (await viewportHeight(page)) * 0.6)).toBeLessThan(2);
 });
