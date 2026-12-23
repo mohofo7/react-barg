@@ -225,6 +225,8 @@ function Content({
   const frameRef = useRef(0);
   const markersRef = useRef<(HTMLDivElement | null)[]>([]);
   const [present, setPresent] = useState(open);
+  // Counts the times the sheet was dragged away, to bring it back if the app keeps it open.
+  const [away, setAway] = useState(0);
   // Read the latest values in DOM listeners without re-subscribing.
   const latest = useRef({} as Pick<SheetContextValue, 'open' | 'setOpen' | 'dismissible' | 'snap' | 'setSnap'> & Axis);
   latest.current = { open, setOpen, dismissible, snap, setSnap, horizontal, reverse };
@@ -302,7 +304,7 @@ function Content({
       cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
     };
-  }, [open, present, snap]);
+  }, [open, present, snap, away]);
 
   // Close: scroll down to the closed position; the settle handler then closes the dialog.
   // A sheet that is not dismissible cannot scroll below its first snap point, so it slides out.
@@ -343,6 +345,8 @@ function Content({
     if (!present || !scroller || !dialog) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const hasScrollEnd = 'onscrollend' in window;
+    // Set from asking the app to close until the sheet rests on screen again, to ask once per drag.
+    let asked = false;
 
     const settle = () => {
       const { open, setOpen, dismissible, snap, setSnap } = latest.current;
@@ -353,8 +357,12 @@ function Content({
         if (closed) finishClose();
         else if (dismissible) scrollTo(0, behavior());
       } else if (closed) {
-        setOpen(false);
+        if (!asked) setOpen(false);
+        asked = true;
+        // Rendered together with the app's answer: if that is to stay open, the sheet scrolls back.
+        setAway((n) => n + 1);
       } else {
+        asked = false;
         // Report the snap point the user dragged to. If a move is about to start, this is the end
         // of the scroll before it: reporting it would cancel the move.
         const index = markersRef.current.findIndex((m) => m && Math.abs(offsetOf(m) - offset()) <= 1);
@@ -379,7 +387,7 @@ function Content({
       }
       // Off the bottom: close now instead of when the scroll settles, so a swipe on the page
       // right after a fast fling does not catch the closing sheet and pull it back up.
-      if (latest.current.dismissible && offset() <= 1) return settle();
+      if (latest.current.dismissible && offset() <= 1 && !asked) return settle();
       if (!hasScrollEnd) {
         clearTimeout(timer);
         timer = setTimeout(settle, 120);
@@ -493,7 +501,8 @@ function Content({
         if (e.target !== e.currentTarget) return;
         // Escape on a modal dialog: animate out instead of the instant native close.
         e.preventDefault();
-        dismiss();
+        // If Chrome does not allow that, `onClose` comes next and asks.
+        if (e.cancelable) dismiss();
       }}
       onKeyDown={(e) => {
         if (!modal && e.key === 'Escape' && !fromStacked(e.target, e.currentTarget)) dismiss();
@@ -501,9 +510,10 @@ function Content({
       onClose={(e) => {
         // Chrome skips `cancel` on a second Escape with no click in between and closes the dialog itself.
         if (e.target !== e.currentTarget || !open) return;
-        if (modal && !dismissible) return e.currentTarget.showModal();
-        setPresent(false);
-        setOpen(false);
+        // Show it again: the app may keep the sheet open, and if not it animates out.
+        if (modal) e.currentTarget.showModal();
+        else e.currentTarget.show();
+        if (dismissible || !modal) setOpen(false);
       }}
     >
       {modal && (

@@ -36,6 +36,21 @@ function Controlled() {
   );
 }
 
+/** Ignores every request to close, like an app with unsaved changes. */
+function Refuses({ label, ...props }: SheetRootProps & { label: string }) {
+  const [open, setOpen] = useState(false);
+  const [requests, setRequests] = useState(0);
+  return (
+    <Sheet.Root {...props} open={open} onOpenChange={(next) => (next ? setOpen(true) : setRequests((n) => n + 1))}>
+      <Sheet.Trigger>{label}</Sheet.Trigger>
+      <Sheet.Content className="panel" backdropClassName="backdrop" aria-label={label}>
+        <output data-testid="requests">{requests}</output>
+        <button onClick={() => setOpen(false)}>Discard</button>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function Stacked({ label, portal, inner, ...outer }: SheetRootProps & { label: string; portal?: boolean; inner?: SheetRootProps }) {
   const [open, setOpen] = useState(false);
   const second = (
@@ -97,6 +112,9 @@ function App() {
       <Demo label="Not dismissible" snapPoints={[0.5]} dismissible={false} />
       <Demo label="Non-modal" snapPoints={[0.3, 0.8]} modal={false} />
       <Controlled />
+      <Refuses label="Stays open" snapPoints={[0.4, 0.9]} />
+      <Refuses label="Stays open, content size" />
+      <Refuses label="Stays open, left" side="left" snapPoints={[0.5]} />
       <Stacked label="Stacked" inner={{ snapPoints: [0.3, 0.8] }} />
       <Stacked label="Stacked in a portal" portal inner={{ snapPoints: [0.3] }} />
       <Stacked label="Stacked non-modal" modal={false} snapPoints={[0.6]} inner={{ modal: false, snapPoints: [0.3] }} />
