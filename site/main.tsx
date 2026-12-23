@@ -184,6 +184,30 @@ function StickyHeader() {
   );
 }
 
+function Sides() {
+  return (
+    <div className="row">
+      {(['left', 'right', 'top'] as const).map((side) => (
+        <Sheet.Root key={side} side={side}>
+          <Sheet.Trigger className="btn">{side[0]!.toUpperCase() + side.slice(1)}</Sheet.Trigger>
+          <Sheet.Content className={`sheet from-${side}`} backdropClassName="backdrop">
+            <Sheet.Title>Menu</Sheet.Title>
+            <Sheet.Description>Swipe toward the {side} edge to close.</Sheet.Description>
+            <ul className="list">
+              <li>Home</li>
+              <li>Orders</li>
+              <li>Settings</li>
+            </ul>
+            <div className="row">
+              <Sheet.Close className="btn">Close</Sheet.Close>
+            </div>
+          </Sheet.Content>
+        </Sheet.Root>
+      ))}
+    </div>
+  );
+}
+
 function Progress() {
   return (
     <Sheet.Root snapPoints={[0.5, 0.9]}>
@@ -287,6 +311,9 @@ function App() {
             <DemoCard title="Form and focus" sheet={<FormSheet />}>
               Opens with the search field focused. Focus is trapped while open and returns to the trigger on close.
             </DemoCard>
+            <DemoCard title="Side and top" sheet={<Sides />}>
+              The same sheet from another edge, with the <code>side</code> prop.
+            </DemoCard>
             <DemoCard title="Progress variable" sheet={<Progress />}>
               Animate anything from <code>--barg-progress</code> with plain CSS.
             </DemoCard>
@@ -328,6 +355,15 @@ export function Filters() {
             of the viewport height; a larger number is pixels. So {c('[200, 0.9]')} rests at 200px and at 90% of the
             screen. The panel is as tall as the largest snap point, and its content scrolls inside it. Leave{' '}
             {c('snapPoints')} out and the sheet sizes itself to its content, up to the full screen.
+          </p>
+
+          <h3>Side and top sheets</h3>
+          <Code>{`<Sheet.Root side="right">…</Sheet.Root>`}</Code>
+          <p>
+            {c('side')} is {c("'bottom'")}, {c("'top'")}, {c("'left'")} or {c("'right'")}. Left and right sheets are as tall
+            as the screen: set a width in CSS, or use {c('snapPoints')}, which are widths there. Long content scrolls
+            inside the panel. {c('side')} can change while the sheet is open, so one sheet can open from the bottom on
+            phones and from the right on wide screens.
           </p>
 
           <h3>Controlled state</h3>
@@ -380,8 +416,8 @@ const [snap, setSnap] = useState(0);
             <li>{c('Sheet.Title')} and {c('Sheet.Description')} name and describe the dialog. Without a title, pass {c('aria-label')} to {c('Sheet.Content')}.</li>
             <li>Escape closes a dismissible sheet. On a non-modal sheet, focus must be inside it.</li>
             <li>
-              {c('Sheet.Handle')} is a button: activating it moves to the next snap point, and the arrow keys move up
-              and down.
+              {c('Sheet.Handle')} is a button: activating it moves to the next snap point, and the arrow keys grow
+              and shrink the sheet.
             </li>
             <li>Respects {c('prefers-reduced-motion')}: programmatic moves jump instead of scrolling smoothly.</li>
           </ul>
@@ -417,7 +453,7 @@ const [snap, setSnap] = useState(0);
                   the dialog.
                 </>,
               ],
-              [c('Sheet.Handle'), c('<button>'), 'Click for the next snap point; arrow keys move up and down.'],
+              [c('Sheet.Handle'), c('<button>'), 'Click for the next snap point; arrow keys grow and shrink the sheet.'],
               [c('Sheet.Title'), c('<h2>'), "The sheet's accessible name."],
               [c('Sheet.Description'), c('<p>'), "The sheet's accessible description."],
               [c('Sheet.Close'), c('<button>'), 'Closes the sheet.'],
@@ -435,12 +471,13 @@ const [snap, setSnap] = useState(0);
               [c('open'), c('boolean'), '', 'Controlled open state.'],
               [c('defaultOpen'), c('boolean'), c('false'), 'Initial open state when uncontrolled.'],
               [c('onOpenChange'), c('(open: boolean) => void'), '', 'Called when the sheet opens or closes.'],
-              [c('snapPoints'), c('number[]'), 'content height', 'Resting heights, smallest first. ≤ 1 is a fraction of the viewport, > 1 is pixels.'],
+              [c('side'), <>{c("'bottom' | 'top'")} {c("| 'left' | 'right'")}</>, c("'bottom'"), 'Screen edge the sheet opens from.'],
+              [c('snapPoints'), c('number[]'), 'content size', 'Resting heights (widths for left and right), smallest first. ≤ 1 is a fraction of the viewport, > 1 is pixels.'],
               [c('defaultSnap'), c('number'), c('0'), 'Index the sheet opens at when uncontrolled.'],
               [c('activeSnap'), c('number'), '', 'Controlled index of the current snap point.'],
               [c('onSnapChange'), c('(index: number) => void'), '', 'Called when the sheet rests at another snap point.'],
               [c('modal'), c('boolean'), c('true'), 'Trap focus, make the page inert and show the backdrop.'],
-              [c('dismissible'), c('boolean'), c('true'), 'Whether dragging down, Escape and backdrop clicks close it.'],
+              [c('dismissible'), c('boolean'), c('true'), 'Whether dragging it away, Escape and backdrop clicks close it.'],
             ]}
           />
 
@@ -455,7 +492,7 @@ const [snap, setSnap] = useState(0);
           />
 
           <h3>Types</h3>
-          <Code>{`import type { SheetRootProps, SheetContentProps, SnapPoint } from '@mohofo7/react-barg';`}</Code>
+          <Code>{`import type { SheetRootProps, SheetContentProps, SheetSide, SnapPoint } from '@mohofo7/react-barg';`}</Code>
         </section>
       </main>
 

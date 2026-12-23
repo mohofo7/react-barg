@@ -92,7 +92,7 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9r
   border: 0; border-radius: 3px; background: var(--line); cursor: grab;
 }
 .handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.sheet .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.demo > .row, .sheet .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
 .list { list-style: none; padding: 0; margin: 0; }
 .list li { padding: 12px 0; border-bottom: 1px solid var(--line); border-radius: 18px 18px 0 0; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -100,6 +100,10 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9r
 .field { display: grid; gap: 4px; margin: 12px 0; }
 .field input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 .snap-readout { font-variant-numeric: tabular-nums; color: var(--muted); }
+.sheet.from-left, .sheet.from-right { width: 300px; margin: 0; padding-top: 20px; }
+.sheet.from-left { border-radius: 0 18px 18px 0; }
+.sheet.from-right { border-radius: 18px 0 0 18px; }
+.sheet.from-top { width: 100%; padding-top: 20px; border-radius: 0 0 18px 18px; }
 /* --barg-progress goes from 0 (closed) to 1 (at the lowest snap point). */
 .sheet.fancy { transform: scale(calc(0.94 + 0.06 * var(--barg-progress))); transform-origin: bottom center; }
 

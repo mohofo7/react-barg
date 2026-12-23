@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import * as Sheet from '../src';
-import type { SheetRootProps } from '../src';
+import type { SheetRootProps, SheetSide } from '../src';
 
 function Demo({ label, ...props }: Omit<SheetRootProps, 'open' | 'onOpenChange'> & { label: string }) {
   const [snap, setSnap] = useState<number>();
@@ -35,6 +35,23 @@ function Controlled() {
   );
 }
 
+function SwitchSide() {
+  const [side, setSide] = useState<SheetSide>('bottom');
+  return (
+    <Sheet.Root side={side} snapPoints={side === 'bottom' ? [0.4, 0.9] : undefined} onOpenChange={(open) => open && setSide('bottom')}>
+      <Sheet.Trigger>Switch side</Sheet.Trigger>
+      <Sheet.Content className="panel" backdropClassName="backdrop" aria-label="Switch side">
+        <input aria-label="Note" />
+        {(['bottom', 'top', 'left', 'right'] as const).map((s) => (
+          <button key={s} onClick={() => setSide(s)}>
+            To {s}
+          </button>
+        ))}
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function InitialFocus() {
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -56,6 +73,14 @@ function App() {
       <Demo label="Not dismissible" snapPoints={[0.5]} dismissible={false} />
       <Demo label="Non-modal" snapPoints={[0.3, 0.8]} modal={false} />
       <Controlled />
+      {(['top', 'left', 'right'] as const).map((side) => (
+        <span key={side}>
+          <Demo label={`Side ${side}`} side={side} />
+          <Demo label={`Side ${side} snap`} side={side} snapPoints={[0.4, 0.9]} />
+          <Demo label={`Side ${side} fixed`} side={side} snapPoints={[0.5, 0.8]} dismissible={false} />
+        </span>
+      ))}
+      <SwitchSide />
       <InitialFocus />
       {Array.from({ length: 40 }, (_, i) => (
         <p key={i}>Page content {i + 1}</p>
