@@ -9,7 +9,7 @@ A small, accessible, SSR-safe bottom sheet for React, that can also open from th
 **[Live demos and docs](https://react-barg.vercel.app/)**
 
 - **Native feel.** Dragging, flinging and momentum are the browser's own scrolling, like Google Search's sheet. No animation runs in JavaScript.
-- **Small.** About 3 kB brotlied, no dependencies.
+- **Small.** About 3.5 kB brotlied, no dependencies.
 - **Accessible.** Built on `<dialog>`: focus trap, inert page, Escape, labelled by its title, keyboard-operable handle.
 - **SSR-safe.** Works with Next.js App Router (parts are client components) and Pages Router, Remix and Vite.
 - **Unstyled.** Bring your own classes. `data-state` and `data-snap` attributes for styling.
@@ -124,6 +124,19 @@ panel, so render its `Sheet.Content` through a portal.
 - To center a top sheet that has a `max-width`, give it `width: 100%` and `margin: 0 auto`.
 - `side` can change while the sheet is open, for example a bottom sheet on phones and a right
   sheet on wide screens. The content keeps its state.
+
+### On-screen keyboard
+
+When a field in the sheet opens the on-screen keyboard, the sheet moves into the part of the screen
+above it, and the field scrolls into view. If the sheet rests too low to show the field, it goes up
+to the next snap point that does. To keep buttons in view too, make them sticky:
+
+```css
+.actions { position: sticky; bottom: 0; background: white; }
+```
+
+Give fields a font size of at least 16px. iOS zooms the page in for smaller ones, and the sheet does
+not adjust while the page is zoomed.
 
 ### Next.js and server rendering
 

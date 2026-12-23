@@ -93,6 +93,7 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9r
 }
 .handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .demo > .row, .sheet .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.sheet .sticky-actions { position: sticky; bottom: 0; margin: 0; padding: 12px 0; background: inherit; }
 .list { list-style: none; padding: 0; margin: 0; }
 .list li { padding: 12px 0; border-bottom: 1px solid var(--line); border-radius: 18px 18px 0 0; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }

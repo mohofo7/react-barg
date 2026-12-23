@@ -104,6 +104,24 @@ function InitialFocus() {
   );
 }
 
+function Form({ label, ...props }: SheetRootProps & { label: string }) {
+  return (
+    <Sheet.Root {...props}>
+      <Sheet.Trigger>{label}</Sheet.Trigger>
+      <Sheet.Content className="panel" backdropClassName="backdrop" aria-label={label}>
+        {Array.from({ length: 12 }, (_, i) => (
+          <p key={i}>
+            <input aria-label={`Field ${i + 1}`} placeholder={`Field ${i + 1}`} style={{ font: '16px sans-serif' }} />
+          </p>
+        ))}
+        <div style={{ position: 'sticky', bottom: 0, background: '#fff' }}>
+          <Sheet.Close>Save</Sheet.Close>
+        </div>
+      </Sheet.Content>
+    </Sheet.Root>
+  );
+}
+
 function App() {
   return (
     <main>
@@ -129,6 +147,9 @@ function App() {
         </span>
       ))}
       <SwitchSide />
+      <Form label="Form" />
+      <Form label="Form with snap points" snapPoints={[0.4, 0.9]} />
+      <Form label="Form on the right" side="right" />
       <InitialFocus />
       {Array.from({ length: 40 }, (_, i) => (
         <p key={i}>Page content {i + 1}</p>

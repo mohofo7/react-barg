@@ -396,6 +396,42 @@ function Content({
     // With no content past the fully open position, a drag up would only bounce the whole
     // sheet off the bottom of the screen: block it. Content that scrolls keeps its bounce.
     // Other sides turn the bounce off in CSS instead.
+    // Phones lay the on-screen keyboard over the page. While a field in the sheet has it open, fit
+    // the scroller to the part of the screen above it: snap points and sticky parts then follow.
+    const visual = window.visualViewport;
+    let height = '';
+    const onKeyboard = (e: Event) => {
+      const { scale, height: visible, offsetTop } = visual!;
+      const field = document.activeElement!;
+      // Less than 60px is a browser toolbar. Pinch zoom shrinks the visual viewport too.
+      const up = scale === 1 && innerHeight - visible > 60 && field.closest('dialog') === dialog;
+      const next = up ? `${visible}px` : '';
+      scroller.style.top = up ? `${offsetTop}px` : '';
+      const resized = next !== height;
+      if (resized) {
+        // Stay at the snap point, or as far into the content as before.
+        const past = offset() - fullyOpen();
+        height = next;
+        scroller.style.height = next || '100%';
+        const { open, snap } = latest.current;
+        if (open) scrollTo(past > 1 ? past + fullyOpen() : offsetOf(markersRef.current[snap] ?? markersRef.current[0]));
+      }
+      if (!up || field === dialog || !(resized || e.type === 'focusin')) return;
+      // Center the field if it is under the keyboard, or close to it, where sticky buttons may be.
+      const box = field.getBoundingClientRect();
+      const area = scroller.getBoundingClientRect();
+      const above = box.top - area.top - 16;
+      if (above >= 0 && box.bottom <= area.bottom - area.height / 4) return;
+      const by = Math.min(above, box.top + box.height / 2 - area.top - area.height / 2);
+      if (getComputedStyle(panelRef.current!).overflowY !== 'visible') return panelRef.current!.scrollBy({ top: by, behavior: behavior() });
+      const to = offset() + by;
+      const rest = markersRef.current.map(offsetOf).find((o) => o >= to);
+      if (rest !== undefined) return scrollTo(rest, behavior());
+      // Into the content: snapping would pull it back, and it is only off from there on.
+      scroller.style.scrollSnapType = 'none';
+      free = true;
+      scrollTo(to);
+    };
     let lastY = 0;
     const onTouchStart = (e: TouchEvent) => {
       lastY = e.touches[0]!.clientY;
@@ -422,12 +458,17 @@ function Content({
     scroller.addEventListener('touchstart', onTouchStart, { passive: true });
     scroller.addEventListener('touchmove', onTouchMove, { passive: false });
     if (hasScrollEnd) scroller.addEventListener('scrollend', settle);
+    if (visual) dialog.addEventListener('focusin', onKeyboard);
+    visual?.addEventListener('resize', onKeyboard);
+    visual?.addEventListener('scroll', onKeyboard);
     return () => {
       clearTimeout(timer);
       scroller.removeEventListener('scroll', onScroll);
       scroller.removeEventListener('touchstart', onTouchStart);
       scroller.removeEventListener('touchmove', onTouchMove);
       scroller.removeEventListener('scrollend', settle);
+      visual?.removeEventListener('resize', onKeyboard);
+      visual?.removeEventListener('scroll', onKeyboard);
     };
   }, [present]);
 

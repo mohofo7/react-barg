@@ -155,7 +155,7 @@ function FormSheet() {
           Max price
           <input type="number" defaultValue={20} />
         </label>
-        <div className="row">
+        <div className="row sticky-actions">
           <Sheet.Close className="btn primary">Show results</Sheet.Close>
           <Sheet.Close className="btn">Cancel</Sheet.Close>
         </div>
@@ -341,7 +341,7 @@ function App() {
               Sits over the page like a map's place list. The page stays usable.
             </DemoCard>
             <DemoCard title="Form and focus" sheet={<FormSheet />}>
-              Opens with the search field focused. Focus is trapped while open and returns to the trigger on close.
+              Opens with the search field focused. On a phone, the field and the buttons stay above the keyboard.
             </DemoCard>
             <DemoCard title="Stacked" sheet={<Stacked />}>
               Open one sheet from another. Each closes on its own.
@@ -399,6 +399,14 @@ export function Filters() {
             as the screen: set a width in CSS, or use {c('snapPoints')}, which are widths there. Long content scrolls
             inside the panel. {c('side')} can change while the sheet is open, so one sheet can open from the bottom on
             phones and from the right on wide screens.
+          </p>
+
+          <h3>On-screen keyboard</h3>
+          <Code>{`.actions { position: sticky; bottom: 0; background: white; }`}</Code>
+          <p>
+            When a field opens the keyboard, the sheet moves above it and the field scrolls into view. Make the buttons
+            sticky to keep them in view too. Use a font size of at least 16px for fields: iOS zooms in on smaller ones,
+            and the sheet does not adjust while the page is zoomed.
           </p>
 
           <h3>Controlled state</h3>
