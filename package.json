@@ -1,6 +1,6 @@
 {
   "name": "@mohofo7/react-barg",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A small, accessible, SSR-safe bottom, side and top sheet for React, built on native scroll.",
   "license": "MIT",
   "author": "Mohammad Hosein Forghani (https://github.com/mohofo7)",
