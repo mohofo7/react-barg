@@ -185,6 +185,8 @@ interface Axis {
 
 const fill: CSSProperties = { position: 'absolute', inset: 0 };
 
+const pageProgress = '--barg-page-progress';
+
 const timing = { duration: 350, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
 
 export interface SheetContentProps extends HTMLAttributes<HTMLDivElement> {
@@ -195,6 +197,12 @@ export interface SheetContentProps extends HTMLAttributes<HTMLDivElement> {
    * does not scroll to it. Leave out to focus the sheet itself.
    */
   initialFocus?: RefObject<HTMLElement | null>;
+  /**
+   * An element behind the sheet, such as the page's wrapper. While the sheet is there, its
+   * `--barg-page-progress` CSS variable goes from 0 (closed) to 1 (open) along with the sheet, and
+   * it has `data-barg-page` and its transform origin is the middle of the screen.
+   */
+  pageRef?: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -210,6 +218,7 @@ export interface SheetContentProps extends HTMLAttributes<HTMLDivElement> {
 function Content({
   backdropClassName,
   initialFocus,
+  pageRef,
   style,
   children,
   'aria-label': ariaLabel,
@@ -300,6 +309,7 @@ function Content({
       if (behavior() === 'smooth' && scroller.animate) {
         scroller.animate([{ transform: offScreen() }, { transform: 'none' }], timing);
         backdropRef.current?.animate([{ opacity: 0 }, {}], timing);
+        animatePage([{ [pageProgress]: 0 }, {}]);
       }
       return;
     }
@@ -325,18 +335,36 @@ function Content({
       const out = { ...timing, fill: 'forwards' as const };
       const anim = scroller.animate([{ transform: 'none' }, { transform: offScreen() }], out);
       const fade = backdropRef.current?.animate([{}, { opacity: 0 }], out);
+      const pageOut = animatePage([{}, { [pageProgress]: 0 }]);
       anim.onfinish = finishClose;
-      anim.oncancel = () => fade?.cancel();
+      anim.oncancel = () => {
+        fade?.cancel();
+        pageOut?.cancel();
+      };
       closingRef.current = anim;
     } else if (offset() <= 1) finishClose();
     else scrollTo(0, behavior());
   }, [open, present]);
+
+  // Registering the variable lets the browser animate it, and not inheriting it saves restyling
+  // the whole page on every frame. Browsers that cannot register it skip the animation.
+  const animatePage = (keyframes: Keyframe[]) => {
+    if (!pageRef?.current || !window.CSS?.registerProperty) return;
+    try {
+      CSS.registerProperty({ name: pageProgress, syntax: '<number>', inherits: false, initialValue: '0' });
+    } catch {
+      // Already registered.
+    }
+    return pageRef.current.animate(keyframes, timing);
+  };
 
   // The transform that moves the visible part of the panel off its edge of the screen.
   const offScreen = () =>
     `translate${horizontal ? 'X' : 'Y'}(${(reverse ? 0 : viewport()) - panelRef.current!.getBoundingClientRect()[sides[side][0]]}px)`;
 
   const finishClose = () => {
+    // Now rather than after the render, which can be a frame late.
+    pageRef?.current?.style.removeProperty(pageProgress);
     dialogRef.current?.close();
     setPresent(false);
   };
@@ -356,6 +384,21 @@ function Content({
     const hasScrollEnd = 'onscrollend' in window;
     // Set from asking the app to close until the sheet rests on screen again, to ask once per drag.
     let asked = false;
+
+    const page = pageRef?.current;
+    const paint = () => {
+      const { dismissible } = latest.current;
+      // One pixel of slack: scroll sizes are rounded, so a full scroll can end just short of them.
+      // A sheet that is not dismissible is always fully shown, so its backdrop stays put.
+      const progress = dismissible ? Math.min(1, (offset() + 1) / (offsetOf(markersRef.current[0]) || 1)) : 1;
+      dialog.style.setProperty('--barg-progress', String(progress));
+      page?.style.setProperty(pageProgress, String(progress));
+    };
+    if (page) {
+      page.dataset.bargPage = '';
+      page.style.transformOrigin = `50% ${innerHeight / 2 - page.getBoundingClientRect().top}px`;
+      paint();
+    }
 
     const settle = () => {
       const { open, setOpen, dismissible, snap, setSnap } = latest.current;
@@ -382,12 +425,7 @@ function Content({
     const fullyOpen = () => offsetOf(markersRef.current[markersRef.current.length - 1]);
     let free = false;
     const onScroll = () => {
-      // A sheet that is not dismissible is always fully shown, so its backdrop stays put.
-      if (latest.current.dismissible) {
-        // One pixel of slack: scroll sizes are rounded, so a full scroll can end just short of them.
-        const progress = Math.min(1, (offset() + 1) / (offsetOf(markersRef.current[0]) || 1));
-        dialog.style.setProperty('--barg-progress', String(progress));
-      }
+      paint();
       // Turn snapping off while in the content, so long content scrolls freely.
       const inContent = offset() > fullyOpen() + 1;
       if (inContent !== free) {
@@ -472,6 +510,9 @@ function Content({
     visual?.addEventListener('scroll', onKeyboard);
     return () => {
       clearTimeout(timer);
+      page?.style.removeProperty(pageProgress);
+      page?.style.removeProperty('transform-origin');
+      page?.removeAttribute('data-barg-page');
       scroller.removeEventListener('scroll', onScroll);
       scroller.removeEventListener('touchstart', onTouchStart);
       scroller.removeEventListener('touchmove', onTouchMove);
